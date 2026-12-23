@@ -14,6 +14,8 @@ function db(): PDO {
                 PDO::ATTR_EMULATE_PREPARES => false,
             ]
         );
+        $pdo->exec("SET SESSION sql_mode = CONCAT(@@sql_mode, ',STRICT_TRANS_TABLES')");
+        $pdo->exec("SET time_zone = '+00:00'"); // Africa/Accra = UTC+0, no DST
     }
     return $pdo;
 }
