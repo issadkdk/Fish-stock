@@ -1,0 +1,114 @@
+.sale-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.sale-line h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: 0;
+}
+
+/* the lots of the product, one card for each */
+.lots {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.lots legend {
+  float: left;
+  height: 48px;
+  padding: 0;
+  font-weight: 600;
+  line-height: 48px;
+}
+
+.lots .button {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.lot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 64px;
+  padding: 11px 20px;
+  background: white;
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1px #6d90c8;
+  cursor: pointer;
+  transition: color 0.35s, background 0.35s;
+}
+
+.lot:has(:checked) {
+  color: white;
+  background: var(--blue);
+}
+
+.lot:has(:checked) small {
+  color: white;
+}
+
+.lot:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+}
+
+/* the real radio button covers the card, and we don't see it */
+.lot input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.lot b {
+  font-weight: 600;
+}
+
+.stock .lot .near,
+.stock .lot .expired {
+  margin-left: 0;
+}
+
+.lot-cartons {
+  flex: none;
+  text-align: right;
+}
+
+.lot-cartons b {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.sale-count {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+}
+
+.sale-count .field {
+  flex: 0 1 160px;
+}
+
+.sale-count p {
+  margin: 0 0 10px;
+}
+
+.sale-count b {
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,49 @@
+/* the saved customers who have the name we write */
+.sale-found {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+
+.sale-found .button {
+  box-shadow: inset 0 0 0 1px var(--blue-light);
+}
+
+.sale-found small {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.form-grid .message {
+  grid-column: 1 / -1;
+}
+
+/* the last look: who and when */
+.sale-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.sale-facts dt {
+  color: var(--ink-soft);
+}
+
+.sale-facts dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.sale-facts small {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.stock tfoot td {
+  font-size: 18px;
+  font-weight: 600;
+}
