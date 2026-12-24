@@ -6,6 +6,7 @@ import DashboardCom from './components/dashboardCom/dashboardCom'
 import RoomCom from './components/roomCom/roomCom'
 import RoomForm from './components/roomForm/roomForm'
 import ArchivedRooms from './components/archivedRooms/archivedRooms'
+import ImportForm from './components/importForm/importForm'
 import SoonCom from './components/soonCom/soonCom'
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
           <Route path="/rooms/new" element={<RoomForm />} />
           <Route path="/rooms/archived" element={<ArchivedRooms />} />
           <Route path="/rooms/:id" element={<RoomCom />} />
+          <Route path="/import" element={<ImportForm />} />
           <Route path="*" element={<SoonCom />} />
         </Route>
       </Routes>

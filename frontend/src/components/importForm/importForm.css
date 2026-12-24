@@ -1,0 +1,190 @@
+/* A long form: the fields on the left, and the total with the save button on the right.
+   New sale uses this file too */
+.page.with-total {
+  grid-template-columns: minmax(0, 1fr) 290px;
+  align-items: start;
+}
+
+.with-total header {
+  grid-column: 1 / -1;
+}
+
+.form-parts,
+.form-grid,
+.form-total {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+}
+
+.form-grid .choice,
+.form-dates,
+.form-note {
+  grid-column: 1 / -1;
+}
+
+.form-dates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.form-note {
+  margin: -8px 0 0;
+  color: var(--ink-soft);
+}
+
+/* it stays on the screen while we go down */
+.form-total {
+  position: sticky;
+  top: 24px;
+}
+
+/* the digits roll to the new number each time we write */
+.form-total .stat-digit span {
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* A choice between 2, 3 or 4 words: one round blue shape slides to the chosen one.
+   --count = how many words, --chosen = which one (0 = the first) */
+.choice {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  height: 50px;
+  margin: 30px 0 0;
+  padding: 0;
+  background: white;
+  border: none;
+  border-radius: 25px;
+  box-shadow: inset 0 0 0 1px #6d90c8;
+}
+
+.choice legend {
+  position: absolute;
+  top: -30px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.choice::before {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / var(--count));
+  content: '';
+  background: var(--blue);
+  border-radius: 21px;
+  transform: translateX(calc(var(--chosen) * 100%));
+  transition: transform 0.45s ease-in-out;
+}
+
+.choice label {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-width: 68px;
+  padding: 0 6px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 25px;
+  transition: color 0.45s;
+}
+
+.choice label:has(:checked) {
+  color: white;
+}
+
+/* the real radio button covers the word, and we don't see it */
+.choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+}
+
+.round-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 3px;
+  padding: 0;
+  color: var(--blue);
+  background: white;
+  border: none;
+  border-radius: 50%;
+}
+
+/* after a save: one big blue box says what is saved */
+.box.saved {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 56px 22px;
+  color: white;
+  text-align: center;
+  background: linear-gradient(140deg, #2b6cd4, #1d4fa8);
+}
+
+.saved p {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.saved .form-buttons {
+  justify-content: center;
+}
+
+.saved-icon {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  color: var(--blue);
+  background: white;
+  border-radius: 50%;
+  animation: saved-in 0.7s 0.2s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+.saved-icon svg {
+  width: 44px;
+  height: 44px;
+}
+
+@keyframes saved-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-40deg);
+  }
+}
+
+@media (max-width: 1100px) {
+  .page.with-total {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-total {
+    position: static;
+  }
+}
+
+@media (max-width: 620px) {
+  .form-grid,
+  .form-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

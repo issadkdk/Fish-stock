@@ -17,6 +17,8 @@ const icons = {
   edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   archive: 'M4 4h16v5H4zM6 9v11h12V9M10 13h4',
   door: 'M6 21V3h12v18M3 21h18M14.5 12v.01',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  close: 'M6 6l12 12M18 6L6 18',
 }
 
 function IconCom({ name }) {
