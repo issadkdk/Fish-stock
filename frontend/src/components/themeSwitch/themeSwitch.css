@@ -1,0 +1,36 @@
+.theme-switch {
+  display: block;
+  width: 76px;
+  height: 44px;
+  margin: 0 0 28px auto;
+  padding: 5px;
+  background: none;
+  border: none;
+  border-radius: 22px;
+  box-shadow: var(--pressed);
+  cursor: pointer;
+}
+
+.theme-knob {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: var(--bg);
+  border-radius: 50%;
+  box-shadow: 2px 2px 6px var(--shade), -1px -1px 3px var(--light);
+  transition: transform 0.35s;
+}
+
+.theme-switch[aria-checked='true'] .theme-knob {
+  transform: translateX(32px);
+}
+
+.theme-knob svg {
+  width: 19px;
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

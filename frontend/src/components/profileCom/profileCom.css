@@ -1,0 +1,77 @@
+.profile {
+  position: relative;
+}
+
+.profile-button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 48px;
+  padding: 2px;
+  font-weight: 600;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 24px;
+  transition: background 0.3s;
+}
+
+.profile-button:hover {
+  background: rgba(43, 108, 212, 0.12);
+}
+
+.profile-button img,
+.profile-letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  font-size: 19px;
+  color: white;
+  background: var(--blue);
+  border: 2px solid white;
+  border-radius: 50%;
+}
+
+.profile-menu {
+  position: absolute;
+  bottom: 60px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 200px;
+  padding: 16px;
+  background: white;
+  border-radius: 28px;
+  box-shadow: 0 14px 34px rgba(28, 78, 163, 0.3);
+  transform-origin: bottom left;
+  animation: profile-open 0.3s ease-out;
+}
+
+@keyframes profile-open {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+.profile-menu span {
+  color: var(--ink-soft);
+}
+
+.profile-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  margin-top: 14px;
+  padding: 0 14px;
+  font-weight: 600;
+  color: white;
+  background: var(--blue);
+  border: none;
+  border-radius: 23px;
+}

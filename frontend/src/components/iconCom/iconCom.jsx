@@ -1,0 +1,27 @@
+// The drawing of each icon. To add one, add a line here.
+const icons = {
+  dashboard: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
+  rooms: 'M12 3v18M4 7.5l16 9M20 7.5l-16 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5',
+  sale: 'M4 8h16v12H4zM4 8l3-4h10l3 4M12 17v-6M9.5 13.5L12 11l2.5 2.5',
+  import: 'M3 15h18l-2.5 5h-13zM6 15V9h5v6M11 9h5v6M6 9V5h5v4',
+  history: 'M12 4a8 8 0 1 1-7.5 5.2M4 4v5.5h5.5M12 8v4.5l3 2',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  arrow: 'M14.5 6L8.5 12l6 6',
+  weight: 'M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 8h12l3 12H3z',
+  bag: 'M5 8h14l1 12H4zM9 10V7a3 3 0 0 1 6 0v3',
+  clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4.5l3 2',
+  alert: 'M12 4l9 16H3zM12 10v4.5M12 17v.01',
+  logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+}
+
+function IconCom({ name }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={icons[name]} />
+    </svg>
+  )
+}
+
+export default IconCom

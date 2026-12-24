@@ -1,0 +1,134 @@
+.stat {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.35s ease-out;
+}
+
+.stat:hover {
+  transform: translateY(-5px);
+}
+
+.stat h2 {
+  margin: 10px 50px 26px 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.stat-icon {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--blue);
+  background: rgba(43, 108, 212, 0.13);
+  border-radius: 50%;
+}
+
+.stat strong {
+  position: relative;
+  display: flex;
+  font-size: clamp(29px, 3.2vw, 46px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+/* the window: we see one digit only */
+.stat-digit {
+  height: 1.1em;
+  overflow: hidden;
+}
+
+/* the list: 10 digits, so one digit = 10% of it */
+.stat-digit span {
+  display: block;
+  white-space: pre;
+  transform: translateY(calc(var(--digit) * -10%));
+  animation: stat-roll 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes stat-roll {
+  from {
+    transform: none;
+  }
+}
+
+.stat p {
+  position: relative;
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.stat .stat-alert {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 12px;
+  font-weight: 600;
+  color: var(--expired);
+  background: var(--expired-bg);
+  border-radius: 14px;
+}
+
+/* the blue card, with water moving inside it */
+.stat-main {
+  color: white;
+  background: linear-gradient(140deg, #2b6cd4, #1d4fa8);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.stat-main strong {
+  font-size: clamp(42px, 4.6vw, 66px);
+}
+
+.stat-main p {
+  color: white;
+}
+
+.stat-main .stat-icon {
+  color: var(--blue);
+  background: white;
+}
+
+/* two big shapes that turn slowly: we see only their top, and it looks like waves */
+.stat-main::before,
+.stat-main::after {
+  position: absolute;
+  top: 58%;
+  left: -20%;
+  width: 640px;
+  height: 640px;
+  content: '';
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 43%;
+  animation: stat-water 16s linear infinite;
+}
+
+.stat-main::after {
+  top: 68%;
+  left: -35%;
+  animation-duration: 11s;
+}
+
+@keyframes stat-water {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 500px) {
+  .stat h2 {
+    margin-bottom: 14px;
+  }
+
+  .stat:not(.stat-main) .stat-icon {
+    display: none;
+  }
+
+  .stat:not(.stat-main) h2 {
+    margin-right: 0;
+  }
+}

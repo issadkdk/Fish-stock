@@ -1,0 +1,88 @@
+.months {
+  display: flex;
+  flex-direction: column;
+}
+
+.months-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 14px;
+  font-weight: 600;
+}
+
+.months-imported::before,
+.months-sold::before {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 7px;
+  content: '';
+  background: var(--blue);
+  border-radius: 50%;
+}
+
+.months-sold::before {
+  background: var(--blue-light);
+}
+
+.months-bars {
+  position: relative;
+  display: flex;
+  margin-top: auto;
+}
+
+.months-chosen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / 6);
+  background: white;
+  border-radius: 26px;
+  box-shadow: 0 8px 22px rgba(28, 78, 163, 0.16);
+  transition: transform 0.5s ease-in-out;
+}
+
+.months-bars button {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  align-items: center;
+  padding: 14px 4px 10px;
+  font-weight: 500;
+  background: none;
+  border: none;
+  border-radius: 26px;
+}
+
+.months-bars .bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 190px;
+}
+
+.months-bars i {
+  width: 34%;
+  max-width: 20px;
+  background: var(--blue);
+  border-radius: 10px;
+  transform-origin: bottom;
+  animation: grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.months-bars .bar-sold {
+  background: var(--blue-light);
+}

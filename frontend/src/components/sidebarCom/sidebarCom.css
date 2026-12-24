@@ -1,0 +1,154 @@
+.sidebar {
+  position: sticky;
+  top: 16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 80px;
+  height: calc(100vh - 32px);
+  padding: 20px 15px 15px;
+  background: var(--glass);
+  border: 1px solid white;
+  border-radius: 40px;
+  box-shadow: 0 14px 34px rgba(28, 78, 163, 0.16);
+  transition: width 0.45s ease-in-out;
+}
+
+.sidebar.open {
+  width: 240px;
+}
+
+/* the words are hidden when the menu is closed */
+.sidebar-text {
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.sidebar.open .sidebar-text {
+  opacity: 1;
+}
+
+.sidebar-name {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  font-size: 19px;
+}
+
+.sidebar-name .fish {
+  transition: width 0.45s ease-in-out;
+}
+
+.sidebar.open .fish {
+  width: 60px;
+}
+
+.sidebar-toggle {
+  position: absolute;
+  top: 30px;
+  right: -15px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: white;
+  background: var(--blue);
+  border: 2px solid white;
+  border-radius: 50%;
+}
+
+.sidebar-toggle svg {
+  width: 18px;
+  height: 18px;
+  transform: rotate(180deg);
+  transition: transform 0.45s ease-in-out;
+}
+
+.sidebar.open .sidebar-toggle svg {
+  transform: none;
+}
+
+.sidebar nav {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+/* a circle when the menu is closed, a long round shape when it is open */
+.sidebar-chosen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 48px;
+  background: linear-gradient(120deg, #2b6cd4, #1f58b8);
+  border-radius: 24px;
+  transition: transform 0.6s ease-in-out;
+}
+
+.sidebar-chosen.pale {
+  background: rgba(43, 108, 212, 0.15);
+  transition-duration: 0.35s;
+}
+
+.sidebar nav a {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  height: 48px;
+  padding-left: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 24px;
+  transition: color 0.6s ease-in-out;
+}
+
+/* NavLink adds "active" to the link of the page we are on */
+.sidebar nav a.active {
+  color: white;
+}
+
+.sidebar nav svg {
+  flex: none;
+  transition: transform 0.35s ease-out;
+}
+
+.sidebar nav a:hover svg {
+  transform: scale(1.2) rotate(-8deg);
+}
+
+@media (max-width: 900px) {
+  .sidebar,
+  .sidebar.open {
+    position: fixed;
+    inset: 12px auto 12px 12px;
+    width: 264px;
+    height: auto;
+    background: rgba(255, 255, 255, 0.94);
+    transition: transform 0.45s ease-in-out, visibility 0.45s;
+  }
+
+  .sidebar:not(.open) {
+    visibility: hidden;
+    transform: translateX(-300px);
+  }
+
+  .sidebar-toggle {
+    top: 22px;
+    right: 14px;
+    width: 44px;
+    height: 44px;
+  }
+}

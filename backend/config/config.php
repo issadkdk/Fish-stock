@@ -1,5 +1,11 @@
 <?php
 require_once __DIR__ . '/db_settings.php';
+date_default_timezone_set('Africa/Accra');
+session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure' => !empty($_SERVER['HTTPS']),
+]);
 
 function db(): PDO {
     static $pdo = null;

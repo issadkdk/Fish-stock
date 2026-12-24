@@ -1,0 +1,61 @@
+.fish {
+  display: block;
+  flex: none;
+  width: 48px;
+  overflow: visible;
+}
+
+/* the whole fish goes up and down */
+.fish-all {
+  transform-origin: 60px 40px;
+  animation: fish-float 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes fish-float {
+  from {
+    transform: translateY(8px) rotate(4deg);
+  }
+  to {
+    transform: translateY(-8px) rotate(-5deg);
+  }
+}
+
+/* the tail turns left and right, so from the side it looks shorter then longer */
+.fish-tail {
+  transform-origin: 36px 40px;
+  animation: fish-tail 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes fish-tail {
+  from {
+    transform: rotate(7deg);
+  }
+  to {
+    transform: scaleX(0.6) rotate(-7deg);
+  }
+}
+
+.fish-fin {
+  transform-origin: 80px 42px;
+  animation: fish-fin 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes fish-fin {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(18deg);
+  }
+}
+
+.fish-top {
+  transform-origin: 68px 22px;
+  animation: fish-top 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes fish-top {
+  to {
+    transform: skewX(12deg);
+  }
+}

@@ -1,4 +1,4 @@
--- Fish Stock schema, 18 tables (MariaDB 10.4 or newer).
+-- Fish Stock schema, 19 tables (MariaDB 10.4 or newer).
 -- Built in stage 3 from the approved list in SPEC.md (v3). All foreign keys are ON DELETE RESTRICT:
 -- nothing is ever deleted, and corrections are new stock movements.
 --
@@ -13,6 +13,8 @@ CREATE TABLE users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(50) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
+  photo MEDIUMBLOB NULL,
+  photo_type VARCHAR(50) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -258,6 +260,21 @@ CREATE TABLE login_attempts (
   success TINYINT(1) NOT NULL DEFAULT 0,
   INDEX idx_ip_time (ip, attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The company: one row, with everything about it
+CREATE TABLE company (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(100) NULL,
+  phone VARCHAR(30) NULL,
+  address VARCHAR(255) NULL,
+  logo MEDIUMBLOB NULL,
+  logo_type VARCHAR(50) NULL,
+  background MEDIUMBLOB NULL,
+  background_type VARCHAR(50) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO company (name) VALUES ('Fish Stock');
 
 -- Reserved list (no table needed): per customer, cartons still to collect
 -- SELECT c.name, si.id, si.cartons - COALESCE(SUM(p.cartons),0) AS left_to_collect

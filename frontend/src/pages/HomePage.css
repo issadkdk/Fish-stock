@@ -1,0 +1,114 @@
+.home {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 16px;
+  /* shown when the database has no background picture */
+  background: linear-gradient(150deg, #ffffff, #9fc3f7 45%, #2b6cd4);
+}
+
+.home-picture {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: home-water 24s ease-in-out infinite alternate;
+}
+
+/* the light in the water moves slowly */
+@keyframes home-water {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1.12) translate(4%, -3%);
+  }
+}
+
+.home-topbar,
+.home-shade {
+  display: none;
+}
+
+/* the big sheet of glass */
+.home-page {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: calc(100vh - 32px);
+  padding: 24px;
+  background: rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 36px;
+}
+
+/* one section goes out, then the next one comes in */
+.section {
+  animation: section-in 0.35s ease-out;
+}
+
+.section.leaving {
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 0.25s ease-in, transform 0.25s ease-in;
+}
+
+@keyframes section-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .home {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .home-topbar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 18px 6px 6px;
+    font-size: 18px;
+    background: var(--glass);
+    border: 1px solid white;
+    border-radius: 30px;
+  }
+
+  .home-topbar strong {
+    flex: 1;
+    font-weight: 600;
+  }
+
+  .home-topbar button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: white;
+    background: var(--blue);
+    border: none;
+    border-radius: 50%;
+  }
+
+  .home-shade {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    background: rgba(20, 40, 80, 0.4);
+  }
+
+  .home-page {
+    flex: none;
+    padding: 14px;
+    border-radius: 32px;
+  }
+}

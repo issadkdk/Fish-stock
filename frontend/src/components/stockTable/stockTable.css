@@ -1,0 +1,107 @@
+.stock {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stock th {
+  padding: 0 0 8px 10px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: right;
+  color: var(--ink-soft);
+}
+
+.stock td {
+  padding: 9px 0 9px 10px;
+  text-align: right;
+  vertical-align: top;
+  border-top: 1px solid var(--line);
+}
+
+.stock tbody tr {
+  transition: background 0.25s;
+  animation: row-in 0.5s ease-out;
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+
+.stock tbody tr:hover {
+  background: rgba(43, 108, 212, 0.08);
+}
+
+.stock th:first-child,
+.stock td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.stock td:first-child {
+  font-weight: 600;
+}
+
+.stock small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+/* the label under the date: black = near expiry, red = expired */
+.stock .near,
+.stock .expired {
+  display: block;
+  width: fit-content;
+  margin: 3px 0 0 auto;
+  padding: 2px 11px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 14px;
+}
+
+.stock .near {
+  color: white;
+  background: var(--ink);
+}
+
+.stock .expired {
+  color: var(--expired);
+  background: var(--expired-bg);
+}
+
+.stock-more {
+  width: 100%;
+  height: 46px;
+  margin-top: 8px;
+  font-weight: 600;
+  color: white;
+  background: var(--blue);
+  border: none;
+  border-radius: 23px;
+  transition: transform 0.3s ease-out;
+}
+
+.stock-more:hover {
+  transform: translateY(-3px);
+}
+
+@media (max-width: 500px) {
+  .stock td {
+    font-size: 15px;
+  }
+
+  .stock th,
+  .stock small {
+    font-size: 13px;
+  }
+
+  .stock th,
+  .stock td {
+    padding-left: 6px;
+  }
+}
