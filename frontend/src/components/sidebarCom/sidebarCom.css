@@ -75,12 +75,11 @@
 
 .sidebar nav {
   position: relative;
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: 8px;
   min-height: 0;
   overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--blue-light) transparent;
 }
 
 /* a circle when the menu is closed, a long round shape when it is open */
@@ -100,24 +99,56 @@
   transition-duration: 0.35s;
 }
 
-.sidebar nav a {
-  position: relative;
+/* Each line is moved to its place (translateY), so when the list of rooms opens,
+   the lines under it slide down */
+.sidebar nav a,
+.sidebar nav button {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
-  flex: none;
   align-items: center;
   gap: 16px;
+  width: 100%;
   height: 48px;
-  padding-left: 13px;
+  padding: 0 13px;
   font-weight: 500;
   color: var(--ink);
   text-decoration: none;
+  background: none;
+  border: none;
   border-radius: 24px;
-  transition: color 0.6s ease-in-out;
+  transition: transform 0.45s ease-in-out, opacity 0.45s, visibility 0.45s, color 0.6s ease-in-out;
 }
 
 /* NavLink adds "active" to the link of the page we are on */
-.sidebar nav a.active {
+.sidebar nav .active {
   color: white;
+}
+
+/* a line of the list of rooms, and the same line when the list is closed */
+.sidebar nav .inside {
+  padding-left: 25px;
+}
+
+.sidebar nav .folded {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.sidebar nav .sidebar-text {
+  text-overflow: ellipsis;
+}
+
+/* the small arrow of Rooms: down = closed, up = open */
+.sidebar-more {
+  display: grid;
+  margin-left: auto;
+  transform: rotate(-90deg);
+}
+
+[aria-expanded='true'] .sidebar-more {
+  transform: rotate(90deg);
 }
 
 .sidebar nav svg {
@@ -125,7 +156,8 @@
   transition: transform 0.35s ease-out;
 }
 
-.sidebar nav a:hover svg {
+.sidebar nav a:hover svg,
+.sidebar nav button:hover svg {
   transform: scale(1.2) rotate(-8deg);
 }
 

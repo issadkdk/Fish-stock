@@ -3,6 +3,9 @@ import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
 import HomePage from './pages/HomePage'
 import DashboardCom from './components/dashboardCom/dashboardCom'
+import RoomCom from './components/roomCom/roomCom'
+import RoomForm from './components/roomForm/roomForm'
+import ArchivedRooms from './components/archivedRooms/archivedRooms'
 import SoonCom from './components/soonCom/soonCom'
 
 function App() {
@@ -14,6 +17,9 @@ function App() {
         {/* HomePage stays, and the section inside it changes */}
         <Route element={<ProtectedRoute><HomePage /></ProtectedRoute>}>
           <Route path="/home" element={<DashboardCom />} />
+          <Route path="/rooms/new" element={<RoomForm />} />
+          <Route path="/rooms/archived" element={<ArchivedRooms />} />
+          <Route path="/rooms/:id" element={<RoomCom />} />
           <Route path="*" element={<SoonCom />} />
         </Route>
       </Routes>

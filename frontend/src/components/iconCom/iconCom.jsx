@@ -13,6 +13,10 @@ const icons = {
   clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4.5l3 2',
   alert: 'M12 4l9 16H3zM12 10v4.5M12 17v.01',
   logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+  plus: 'M12 5v14M5 12h14',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  archive: 'M4 4h16v5H4zM6 9v11h12V9M10 13h4',
+  door: 'M6 21V3h12v18M3 21h18M14.5 12v.01',
 }
 
 function IconCom({ name }) {

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { NavLink, useLocation } from 'react-router'
+import { useEffect, useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router'
 import FishCom from '../fishCom/fishCom'
 import IconCom from '../iconCom/iconCom'
 import ProfileCom from '../profileCom/profileCom'
@@ -8,16 +8,53 @@ import './sidebarCom.css'
 const links = [
   { to: '/home', icon: 'dashboard', text: 'Dashboard' },
   { to: '/search', icon: 'search', text: 'Search' },
-  { to: '/rooms', icon: 'rooms', text: 'Rooms' },
+  { to: '/rooms', icon: 'rooms', text: 'Rooms' }, // not a page: it opens the list of rooms
   { to: '/sale', icon: 'sale', text: 'New sale' },
   { to: '/import', icon: 'import', text: 'New import' },
   { to: '/history', icon: 'history', text: 'History' },
 ]
 
 function SidebarCom({ open, setOpen, company, user }) {
-  const { pathname } = useLocation()
-  const place = links.findIndex((link) => link.to === pathname) // 0 = the first link
-  const [mouse, setMouse] = useState(null) // the link under the mouse
+  const { pathname, key } = useLocation()
+  const navigate = useNavigate()
+  const [data, setData] = useState({ rooms: [], archived: [] })
+  const [showRooms, setShowRooms] = useState(pathname.startsWith('/rooms'))
+  const [mouse, setMouse] = useState(null) // the place of the line under the mouse
+
+  // key is new after each move in the app, so the list of rooms is always fresh
+  useEffect(() => {
+    fetch('/api/get_rooms.php')
+      .then((response) => {
+        if (response.status === 401) navigate('/') // the session ended
+        return response.json()
+      })
+      .then((result) => result.ok && setData(result))
+      .catch(() => {}) // the open section shows the connection error
+  }, [key, navigate])
+
+  // The lines under Rooms
+  const inside = [
+    ...data.rooms.map((room) => ({ to: '/rooms/' + room.id, icon: 'door', text: room.name, inside: true })),
+    { to: '/rooms/new', icon: 'plus', text: 'Add room', inside: true },
+  ]
+  if (data.archived.length > 0) {
+    inside.push({ to: '/rooms/archived', icon: 'archive', text: 'Archived rooms', inside: true })
+  }
+
+  // All the lines, each one with its place: 0 = the first one.
+  // When the list is closed, its lines wait in the same place as Rooms, and nobody sees them
+  const listOpen = open && showRooms
+  let place = -1
+  const lines = links
+    .flatMap((link) => (link.to === '/rooms' ? [link, ...inside] : [link]))
+    .map((line) => ({ ...line, place: line.inside && !listOpen ? place : ++place }))
+  const chosen = lines.find((line) => line.to === pathname)?.place ?? -1
+
+  // When the menu is closed to icons, this opens the menu and the list together
+  const handleRooms = () => {
+    setShowRooms(!listOpen)
+    setOpen(true)
+  }
 
   // On a phone the menu closes after choosing, but first we see the blue shape arrive
   const handleChoose = () => {
@@ -41,18 +78,29 @@ function SidebarCom({ open, setOpen, company, user }) {
       </button>
 
       <nav onMouseLeave={() => setMouse(null)}>
-        {/* Two round shapes for all the links (56px = one link):
-            the pale one follows the mouse, the blue one slides to the open link */}
-        <div className="sidebar-chosen pale" style={{ transform: `translateY(${(mouse ?? place) * 56}px)` }} />
-        <div className="sidebar-chosen" style={{ transform: `translateY(${place * 56}px)` }} />
+        {/* Two round shapes for all the lines (56px = one line):
+            the pale one follows the mouse, the blue one slides to the open line */}
+        <div className="sidebar-chosen pale" style={{ transform: `translateY(${(mouse ?? chosen) * 56}px)` }} />
+        <div className="sidebar-chosen" style={{ transform: `translateY(${chosen * 56}px)` }} />
 
-        {links.map((link, index) => (
-          <NavLink key={link.to} to={link.to} title={link.text}
-            onClick={handleChoose} onMouseEnter={() => setMouse(index)}>
-            <IconCom name={link.icon} />
-            <span className="sidebar-text">{link.text}</span>
+        {lines.map((line) => (line.to === '/rooms' ? (
+          <button key={line.to} type="button" title={line.text} aria-expanded={listOpen}
+            className={!listOpen && pathname.startsWith('/rooms') ? 'active' : ''}
+            style={{ transform: `translateY(${line.place * 56}px)` }}
+            onClick={handleRooms} onMouseEnter={() => setMouse(line.place)}>
+            <IconCom name={line.icon} />
+            <span className="sidebar-text">{line.text}</span>
+            <span className="sidebar-text sidebar-more"><IconCom name="arrow" /></span>
+          </button>
+        ) : (
+          <NavLink key={line.to} to={line.to} title={line.text}
+            className={(line.inside ? 'inside' : '') + (line.inside && !listOpen ? ' folded' : '')}
+            style={{ transform: `translateY(${line.place * 56}px)` }}
+            onClick={handleChoose} onMouseEnter={() => setMouse(line.place)}>
+            <IconCom name={line.icon} />
+            <span className="sidebar-text">{line.text}</span>
           </NavLink>
-        ))}
+        )))}
       </nav>
 
       {user && <ProfileCom user={user} />}
