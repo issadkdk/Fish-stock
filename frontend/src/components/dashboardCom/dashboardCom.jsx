@@ -21,7 +21,7 @@ function DashboardCom() {
       .catch(() => setError('No connection. Try again.'))
   }, [])
 
-  if (error) return <p role="alert">{error}</p>
+  if (error) return <p className="message error" role="alert">{error}</p>
   if (!data) return <LoadingCom />
 
   const { stats } = data
@@ -51,7 +51,7 @@ function DashboardCom() {
       </section>
 
       <section className="dashboard-row">
-        <StockTable lots={data.lots} />
+        <StockTable totals={data.totals} />
         <PickupsList pickups={data.pickups} />
       </section>
     </div>

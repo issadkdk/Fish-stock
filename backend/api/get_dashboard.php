@@ -1,23 +1,27 @@
 <?php
 require_once __DIR__ . '/../config/auth.php';
 
-// 1. Current stock: every lot that still has cartons, nearest expiry first
+// 1. Current stock: every lot that has cartons in the rooms, nearest expiry first.
+//    A lot that is sold out but still waiting for its customer is in the rooms too
 $lots = db()->query(
-    'SELECT l.id, p.code AS product, v.name AS vessel, l.carton_kg, l.cartons_left,
-            s.expiry_date, DATEDIFF(s.expiry_date, CURDATE()) AS days_left
+    "SELECT l.id, p.code AS product, COALESCE(NULLIF(p.species, ''), p.code) AS product_group,
+            v.name AS vessel, l.carton_kg, l.cartons_left,
+            (SELECT SUM(ll.cartons) FROM lot_locations ll WHERE ll.lot_id = l.id) AS in_rooms,
+            s.arrival_date, s.production_date, s.expiry_date, DATEDIFF(s.expiry_date, CURDATE()) AS days_left
      FROM stock_lots l
      JOIN products p ON p.id = l.product_id
      JOIN shipments s ON s.id = l.shipment_id
      JOIN vessels v ON v.id = s.vessel_id
-     WHERE l.cartons_left > 0
-     ORDER BY s.expiry_date, l.id'
+     HAVING in_rooms > 0
+     ORDER BY product_group, l.carton_kg, s.expiry_date, l.id"
 )->fetchAll();
 
-// 2. The numbers of the 4 cards, counted from the same lots
+// 2. The numbers of the 4 cards, and one total for each product group and carton weight
 $stats = ['cartons' => 0, 'tons' => 0, 'reserved' => 0, 'near' => 0, 'expired' => 0];
-$stock = [];
+$totals = [];
 foreach ($lots as $lot) {
-    $cartons = $lot['cartons_left'];
+    $cartons = $lot['cartons_left']; // to sell
+    $inRooms = (int) $lot['in_rooms'];
     $tons = $cartons * $lot['carton_kg'] / 1000;
     $days = $lot['days_left'];
 
@@ -26,15 +30,30 @@ foreach ($lots as $lot) {
     if ($days < 0) $stats['expired'] += $cartons;
     elseif ($days <= 90) $stats['near'] += $cartons;
 
-    $stock[] = [
+    $key = mb_strtolower($lot['product_group']) . ' ' . $lot['carton_kg'];
+    $totals[$key] ??= [
+        'id' => $key,
+        'product' => $lot['product_group'],
+        'kg' => (float) $lot['carton_kg'],
+        'in_rooms' => 0,
+        'cartons' => 0,
+        'tons' => 0,
+        'lots' => [],
+    ];
+    $totals[$key]['in_rooms'] += $inRooms;
+    $totals[$key]['cartons'] += $cartons;
+    $totals[$key]['tons'] += $tons;
+    $totals[$key]['lots'][] = [
         'id' => $lot['id'],
         'product' => $lot['product'],
         'vessel' => $lot['vessel'],
-        'kg' => (float) $lot['carton_kg'],
-        'cartons' => $cartons,
-        'tons' => $tons,
+        'arrival' => date('j M Y', strtotime($lot['arrival_date'])),
+        'production' => date('j M Y', strtotime($lot['production_date'])),
         'expiry' => date('j M Y', strtotime($lot['expiry_date'])),
         'days_left' => $days,
+        'in_rooms' => $inRooms,
+        'cartons' => $cartons,
+        'tons' => $tons,
     ];
 }
 $stats['tons'] = round($stats['tons'], 1);
@@ -113,6 +132,6 @@ echo json_encode([
     'stats' => $stats,
     'months' => $months,
     'rooms' => $rooms,
-    'lots' => $stock,
+    'totals' => array_values($totals),
     'pickups' => $pickups,
 ]);
