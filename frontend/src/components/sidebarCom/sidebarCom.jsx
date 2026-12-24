@@ -48,7 +48,9 @@ function SidebarCom({ open, setOpen, company, user }) {
   const lines = links
     .flatMap((link) => (link.to === '/rooms' ? [link, ...inside] : [link]))
     .map((line) => ({ ...line, place: line.inside && !listOpen ? place : ++place }))
-  const chosen = lines.find((line) => line.to === pathname)?.place ?? -1
+  // The open line. A tab belongs to its line: /sale/reserved keeps New sale marked
+  const isOpen = (line) => line.to === pathname || (line.to !== '/rooms' && pathname.startsWith(line.to + '/'))
+  const chosen = lines.find(isOpen)?.place ?? -1
 
   // When the menu is closed to icons, this opens the menu and the list together
   const handleRooms = () => {

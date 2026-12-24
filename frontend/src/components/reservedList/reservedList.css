@@ -1,0 +1,63 @@
+/* a line of a list that we can press. The dashboard uses it too */
+.pickup-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  background: none;
+  border: none;
+  border-radius: 12px;
+  transition: transform 0.3s ease-out;
+}
+
+.pickup-link:hover {
+  transform: translateX(6px);
+}
+
+.reserved-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.reserved-name > :last-child,
+.reserved-left {
+  text-align: right;
+}
+
+.reserved-name > :last-child {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+/* the arrow turns when the line is open */
+.pickup-link > svg {
+  flex: none;
+  color: var(--blue);
+  transform: rotate(-90deg);
+  transition: transform 0.35s ease-out;
+}
+
+.pickup-link[aria-expanded='true'] > svg {
+  transform: rotate(90deg);
+}
+
+/* the form opens under its line */
+.box-list .reserved-item {
+  flex-wrap: wrap;
+}
+
+.reserved-item .pickup-link {
+  flex: 1 1 100%;
+}
+
+.reserved-item .near,
+.reserved-item .expired {
+  margin-left: 0;
+}

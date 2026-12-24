@@ -4,6 +4,7 @@ import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
 import SaleLine from '../saleLine/saleLine'
 import StatCard from '../statCard/statCard'
+import TabsCom from '../tabsCom/tabsCom'
 import '../roomCom/roomCom.css'
 import '../roomForm/roomForm.css'
 import '../stockTable/stockTable.css'
@@ -34,7 +35,7 @@ const emptyForm = () => ({
 })
 
 // New sale: the customer, the lots, then a last look at everything before saving
-function SaleForm() {
+function SaleForm({ tabs }) {
   const { key } = useLocation() // a new key each time we press "New sale"
   const [form, setForm] = useState(emptyForm)
   const [lists, setLists] = useState(null) // the customers and the lots we have
@@ -134,6 +135,7 @@ function SaleForm() {
           </p>
           <div className="form-buttons">
             <Link className="button" to="/sale"><IconCom name="plus" /> New sale</Link>
+            {saved.type === 'reserved' && <Link className="button" to="/sale/reserved"><IconCom name="bag" /> Reserved</Link>}
             <Link className="button" to="/home"><IconCom name="dashboard" /> Dashboard</Link>
           </div>
         </div>
@@ -145,6 +147,7 @@ function SaleForm() {
     return (
       <div className="page">
         <header><h1>New sale</h1></header>
+        <TabsCom tabs={tabs} />
         <div className="box">
           <p className="box-empty">There is nothing to sell. The stock fills up after an import.</p>
           <Link className="button blue" to="/import"><IconCom name="import" /> New import</Link>
@@ -233,6 +236,7 @@ function SaleForm() {
       <header>
         <h1>New sale</h1>
       </header>
+      <TabsCom tabs={tabs} />
 
       <div className="form-parts">
         <div className="box form-grid">

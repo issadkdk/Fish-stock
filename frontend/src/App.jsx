@@ -8,7 +8,13 @@ import RoomForm from './components/roomForm/roomForm'
 import ArchivedRooms from './components/archivedRooms/archivedRooms'
 import ImportForm from './components/importForm/importForm'
 import SaleForm from './components/saleForm/saleForm'
+import ReservedList from './components/reservedList/reservedList'
 import SoonCom from './components/soonCom/soonCom'
+
+const saleTabs = [
+  { to: '/sale', text: 'New sale' },
+  { to: '/sale/reserved', text: 'Reserved' },
+]
 
 function App() {
   return (
@@ -23,7 +29,8 @@ function App() {
           <Route path="/rooms/archived" element={<ArchivedRooms />} />
           <Route path="/rooms/:id" element={<RoomCom />} />
           <Route path="/import" element={<ImportForm />} />
-          <Route path="/sale" element={<SaleForm />} />
+          <Route path="/sale" element={<SaleForm tabs={saleTabs} />} />
+          <Route path="/sale/reserved" element={<ReservedList tabs={saleTabs} />} />
           <Route path="*" element={<SoonCom />} />
         </Route>
       </Routes>
