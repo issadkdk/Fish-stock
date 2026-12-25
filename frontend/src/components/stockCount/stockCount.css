@@ -1,0 +1,86 @@
+/* the first screen: what we count, and the button */
+.count-start {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.count-start .field {
+  width: 100%;
+  max-width: 420px;
+}
+
+.count-start p {
+  max-width: 620px;
+  margin: 0;
+}
+
+/* one section of a room */
+.count-section {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+
+.count-section:last-child {
+  padding-bottom: 0;
+}
+
+.count-section h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.count-section h3 + p {
+  margin: 0 0 12px;
+}
+
+/* one product: what the system shows, then what we counted */
+.count-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 8px 0 14px;
+}
+
+.count-line.found {
+  grid-template-columns: minmax(0, 1fr) 140px 44px;
+  align-items: end;
+}
+
+.count-line p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.count-line small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+/* "5 fewer" takes the place of the words over the field, with the same height */
+.count-line .picker-left {
+  padding: 0 11px;
+}
+
+.count-line .picker-done svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (max-width: 500px) {
+  .count-line {
+    grid-template-columns: minmax(0, 1fr) 118px;
+  }
+
+  .count-line.found {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+
+  .count-line.found .field:first-child {
+    grid-column: 1 / -1;
+  }
+}

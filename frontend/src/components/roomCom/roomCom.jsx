@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import DamageForm from '../damageForm/damageForm'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
@@ -95,6 +95,7 @@ function RoomCom() {
         <button className="button" onClick={handleArchive} disabled={saving}>
           <IconCom name="archive" /> {saving ? 'Saving...' : 'Archive'}
         </button>
+        <Link className="button" to={'/rooms/count?room=' + room.id}><IconCom name="count" /> Count</Link>
         <button className="button blue" onClick={() => setEditing(true)}><IconCom name="edit" /> Edit room</button>
       </header>
 

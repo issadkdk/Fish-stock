@@ -36,6 +36,7 @@ function SidebarCom({ open, setOpen, company, user }) {
   const inside = [
     ...data.rooms.map((room) => ({ to: '/rooms/' + room.id, icon: 'door', text: room.name, inside: true })),
     { to: '/rooms/new', icon: 'plus', text: 'Add room', inside: true },
+    { to: '/rooms/count', icon: 'count', text: 'Stock count', inside: true },
   ]
   if (data.archived.length > 0) {
     inside.push({ to: '/rooms/archived', icon: 'archive', text: 'Archived rooms', inside: true })

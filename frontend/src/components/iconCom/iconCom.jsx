@@ -21,6 +21,7 @@ const icons = {
   close: 'M6 6l12 12M18 6L6 18',
   move: 'M4 12h15M13 6l6 6-6 6',
   damage: 'M4 5h16v14H4zM13.5 5l-3.5 5 4 3-3 6',
+  count: 'M9 4h6v3.5H9zM9 5.5H6V20h12V5.5h-3M9 13.5l2.2 2.2 4-4.2',
   sort: 'M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5',
 }
 
