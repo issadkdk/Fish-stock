@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react'
 import IconCom from '../iconCom/iconCom'
+import '../roomForm/roomForm.css'
 import './stockTable.css'
 
 // One line = all the cartons of one product group with one carton weight. Press it to see its lots.
@@ -27,9 +28,15 @@ function StockTable({ totals }) {
     if (days <= 90) return <span className="near">{days} days left</span>
   }
 
+  // 2.55 tons = 2.6, the same as in the history
+  const tons = (cartons, kg) => (Math.round((cartons * kg) / 100) / 10).toFixed(1)
+
   return (
     <div className="box">
-      <h2>Current stock</h2>
+      <div className="stock-title">
+        <h2>Current stock</h2>
+        <a className="button" href="/api/get_stock_pdf.php" target="_blank"><IconCom name="pdf" /> PDF</a>
+      </div>
       <table className="stock">
         <thead>
           <tr>
@@ -56,7 +63,7 @@ function StockTable({ totals }) {
                 </td>
                 <td>{total.in_rooms.toLocaleString('en')}</td>
                 <td>{total.cartons.toLocaleString('en')}</td>
-                <td>{total.tons.toFixed(1)}</td>
+                <td>{tons(total.cartons, total.kg)}</td>
               </tr>
 
               {open === total.id && total.lots.map((lot) => (
@@ -73,7 +80,7 @@ function StockTable({ totals }) {
                   </td>
                   <td>{lot.in_rooms.toLocaleString('en')}</td>
                   <td>{lot.cartons.toLocaleString('en')}</td>
-                  <td>{lot.tons.toFixed(1)}</td>
+                  <td>{tons(lot.cartons, total.kg)}</td>
                 </tr>
               ))}
             </Fragment>

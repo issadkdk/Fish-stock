@@ -34,6 +34,10 @@
   animation-delay: 0.6s;
 }
 
+.dashboard > .box {
+  animation-delay: 0.7s;
+}
+
 @keyframes come-up {
   from {
     opacity: 0;
@@ -129,6 +133,23 @@
   from {
     transform: scaleX(0);
   }
+}
+
+/* stockTable: the title and the PDF button in one line. The button is higher than the title,
+   so the line goes up a little and the title stays level with the box beside it */
+.stock-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -11px 0 6px;
+}
+
+.stock-title h2 {
+  margin: 0;
+}
+
+.stock-title .button {
+  border: 1px solid var(--blue-light);
 }
 
 /* pickupsList: the first letter of the customer in a circle */

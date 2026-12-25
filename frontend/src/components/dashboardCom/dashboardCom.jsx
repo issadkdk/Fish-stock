@@ -7,6 +7,7 @@ import MonthsChart from '../monthsChart/monthsChart'
 import RoomsList from '../roomsList/roomsList'
 import StockTable from '../stockTable/stockTable'
 import PickupsList from '../pickupsList/pickupsList'
+import ArrivalsReport from '../arrivalsReport/arrivalsReport'
 import './dashboardCom.css'
 
 // Gets everything once from the database, then gives each component its part
@@ -54,6 +55,8 @@ function DashboardCom() {
         <StockTable totals={data.totals} />
         <PickupsList pickups={data.pickups} />
       </section>
+
+      <ArrivalsReport />
     </div>
   )
 }

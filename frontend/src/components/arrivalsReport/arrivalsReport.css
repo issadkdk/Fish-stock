@@ -1,0 +1,31 @@
+/* the words, the date and the button in one line. On a phone one under the other */
+.arrivals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px 16px;
+}
+
+.arrivals div {
+  flex: 1 1 280px;
+}
+
+.arrivals h2,
+.arrivals p {
+  margin: 0;
+}
+
+.arrivals p {
+  color: var(--ink-soft);
+}
+
+.arrivals .field {
+  flex: 0 1 260px;
+}
+
+@media (max-width: 500px) {
+  .arrivals .field,
+  .arrivals .button {
+    flex: 1 1 100%;
+  }
+}
