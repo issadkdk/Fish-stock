@@ -59,3 +59,17 @@
 .page .room3d {
   margin: 0;
 }
+
+/* the name of the chosen section, and what we can do there */
+.section-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.section-name h2 {
+  flex: 1 1 200px;
+  margin: 0;
+}

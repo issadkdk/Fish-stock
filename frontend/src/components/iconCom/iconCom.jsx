@@ -19,6 +19,8 @@ const icons = {
   door: 'M6 21V3h12v18M3 21h18M14.5 12v.01',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   close: 'M6 6l12 12M18 6L6 18',
+  move: 'M4 12h15M13 6l6 6-6 6',
+  damage: 'M4 5h16v14H4zM13.5 5l-3.5 5 4 3-3 6',
   sort: 'M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5',
 }
 

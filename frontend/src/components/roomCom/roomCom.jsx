@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
+import DamageForm from '../damageForm/damageForm'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
+import MoveForm from '../moveForm/moveForm'
 import RoomForm from '../roomForm/roomForm'
 import RoomView from '../roomView/roomView'
 import '../stockTable/stockTable.css'
@@ -10,10 +12,11 @@ import './roomCom.css'
 // One room alone on the screen: its 3D view, then the products of the chosen section
 function RoomCom() {
   const { id } = useParams()
-  const { key, state } = useLocation()
+  const { pathname, key, state } = useLocation()
   const navigate = useNavigate()
   const [room, setRoom] = useState(null)
   const [chosen, setChosen] = useState(null) // null = the first section that has cartons
+  const [action, setAction] = useState('') // the open form of the section: 'move' or 'damage'
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -60,6 +63,25 @@ function RoomCom() {
   const section = sections[place]
   const total = sections.reduce((sum, item) => sum + item.cartons, 0)
 
+  const handleChoose = (index) => {
+    setChosen(index)
+    setAction('')
+  }
+
+  const handleAction = (name) => {
+    setChosen(place) // this section stays open, even if we empty it
+    setAction(name)
+  }
+
+  // The same address again = a new key, so the room is read again
+  const refresh = (message) => navigate(pathname, { replace: true, state: { message } })
+
+  const handleSaved = (message) => {
+    setAction('')
+    refresh(message)
+    window.scrollTo(0, 0)
+  }
+
   return (
     <div className="page">
       <header>
@@ -79,11 +101,25 @@ function RoomCom() {
       {state?.message && <p className="message" role="status">{state.message}</p>}
       {error && <p className="message error" role="alert">{error}</p>}
 
-      <RoomView sections={sections} chosen={place} onChoose={setChosen} />
+      <RoomView sections={sections} chosen={place} onChoose={handleChoose} />
 
       {/* key: the lines come in again when we choose another section */}
       <div className="box" key={section.id}>
-        <h2>Section {section.code}</h2>
+        <div className="section-name">
+          <h2>Section {section.code}</h2>
+          {section.lots.length > 0 && !action && (
+            <>
+              <button className="button" onClick={() => handleAction('move')}><IconCom name="move" /> Move</button>
+              <button className="button" onClick={() => handleAction('damage')}><IconCom name="damage" /> Damage</button>
+            </>
+          )}
+        </div>
+        {action === 'move' && (
+          <MoveForm section={section} onSaved={handleSaved} onRefused={() => refresh('')} onClose={() => setAction('')} />
+        )}
+        {action === 'damage' && (
+          <DamageForm section={section} onSaved={handleSaved} onRefused={() => refresh('')} onClose={() => setAction('')} />
+        )}
         {section.lots.length === 0 && (
           <p className="box-empty">This section is empty. Cartons come here from a new import, or from another section.</p>
         )}
