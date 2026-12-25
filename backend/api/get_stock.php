@@ -11,47 +11,38 @@ if (!$isDate || $date > date('Y-m-d')) {
     exit;
 }
 
-// 2. The numbers at the end of that day, from the changes until that day.
-//    A change into a section is more, a change out of a section is fewer, a move is both.
-//    in_rooms = all the changes together
-//    bought   = without the pickups: the cartons we had to sell, before any sale
-//    sold     = the sales until that day. A line that was fixed after it counts like it was on that day
+// 2. The numbers at the end of that day. A number that was fixed later is right here from its own day:
+//    the day of the import, of the sale or of the pickup
+//    cartons   = the cartons that arrived, + found in a count, - missing in a count or damaged
+//    sold      = the sales until that day
+//    collected = the pickups until that day
 $stmt = db()->prepare(
-    'SELECT l.id, p.code AS product, v.name AS vessel, l.carton_kg, l.shipment_id,
-            m.in_rooms, m.bought - COALESCE(x.sold, 0) AS to_sell
+    "SELECT l.id, p.code AS product, v.name AS vessel, l.carton_kg, l.shipment_id,
+            l.cartons_received + COALESCE((
+                SELECT SUM(IF(m.to_section_id IS NULL, -m.cartons, m.cartons)) FROM stock_movements m
+                WHERE m.lot_id = l.id AND m.type IN ('count_fix', 'damage') AND m.movement_date <= ?
+            ), 0) AS cartons,
+            COALESCE((
+                SELECT SUM(si.cartons) FROM sale_items si JOIN sales s ON s.id = si.sale_id
+                WHERE si.lot_id = l.id AND s.sale_date <= ?
+            ), 0) AS sold,
+            COALESCE((
+                SELECT SUM(pk.cartons) FROM pickups pk JOIN sale_items si ON si.id = pk.sale_item_id
+                WHERE si.lot_id = l.id AND pk.pickup_date <= ?
+            ), 0) AS collected
      FROM stock_lots l
      JOIN products p ON p.id = l.product_id
      JOIN shipments sh ON sh.id = l.shipment_id
      JOIN vessels v ON v.id = sh.vessel_id
-     JOIN (
-         SELECT lot_id, SUM(more - fewer) AS in_rooms, SUM(IF(pickup_id IS NULL, more - fewer, 0)) AS bought
-         FROM (
-             SELECT lot_id, pickup_id, IF(to_section_id IS NULL, 0, cartons) AS more,
-                    IF(from_section_id IS NULL, 0, cartons) AS fewer
-             FROM stock_movements WHERE movement_date <= ?
-         ) changes
-         GROUP BY lot_id
-     ) m ON m.lot_id = l.id
-     LEFT JOIN (
-         SELECT si.lot_id, SUM(si.cartons - COALESCE(f.later, 0)) AS sold
-         FROM sale_items si
-         JOIN sales s ON s.id = si.sale_id
-         LEFT JOIN (
-             SELECT sale_item_id, SUM(new_cartons - old_cartons) AS later
-             FROM stock_movements WHERE sale_item_id IS NOT NULL AND movement_date > ?
-             GROUP BY sale_item_id
-         ) f ON f.sale_item_id = si.id
-         WHERE s.sale_date <= ?
-         GROUP BY si.lot_id
-     ) x ON x.lot_id = l.id
-     ORDER BY p.code, l.carton_kg, sh.arrival_date, l.id'
+     WHERE sh.arrival_date <= ?
+     ORDER BY p.code, l.carton_kg, sh.arrival_date, l.id"
 );
-$stmt->execute([$date, $date, $date]);
+$stmt->execute([$date, $date, $date, $date]);
 
 $lots = [];
 foreach ($stmt->fetchAll() as $row) {
-    $inRooms = (int) $row['in_rooms'];
-    $toSell = (int) $row['to_sell'];
+    $inRooms = $row['cartons'] - $row['collected'];
+    $toSell = $row['cartons'] - $row['sold'];
     if (!$inRooms && !$toSell) continue; // all of it left before that day
 
     $lots[] = [
