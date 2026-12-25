@@ -1,0 +1,20 @@
+/* A form in the open line of the history. Edit sale uses it too */
+.edit-form h3,
+.edit-wide {
+  grid-column: 1 / -1;
+}
+
+.edit-form h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+/* the open line is white, so its white buttons need a border */
+.history-open .button:not(.blue) {
+  box-shadow: inset 0 0 0 1px var(--blue-light);
+}
+
+.history-open > .form-buttons {
+  margin-top: 18px;
+}

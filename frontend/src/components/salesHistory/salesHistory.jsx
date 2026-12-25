@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import EditSale from '../editSale/editSale'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
 import TabsCom from '../tabsCom/tabsCom'
@@ -9,9 +10,10 @@ import '../reservedList/reservedList.css'
 import '../shipmentsHistory/shipmentsHistory.css'
 import './salesHistory.css'
 
-// One sale, open under its line
-function SaleDetails({ id }) {
+// One sale, open under its line. reads = +1 after each save, so we read it again
+function SaleDetails({ id, reads, onMessage, onSaved }) {
   const [sale, setSale] = useState(null)
+  const [action, setAction] = useState('') // the open form: 'edit'
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -19,10 +21,27 @@ function SaleDetails({ id }) {
       .then((response) => response.json())
       .then((data) => (data.ok ? setSale(data.sale) : setError(data.error)))
       .catch(() => setError('No connection. Try again.'))
-  }, [id])
+  }, [id, reads])
+
+  const handleAction = (name) => {
+    setAction(name)
+    onMessage('') // the message of the last save goes away
+  }
+
+  const handleSaved = (message) => {
+    setAction('')
+    onSaved(message)
+  }
 
   if (error) return <p className="message error" role="alert">{error}</p>
   if (!sale) return <p className="box-empty" role="status">Opening...</p>
+  if (action === 'edit') {
+    return (
+      <div className="history-open">
+        <EditSale sale={sale} onSaved={handleSaved} onClose={() => setAction('')} />
+      </div>
+    )
+  }
 
   return (
     <div className="history-open">
@@ -67,6 +86,10 @@ function SaleDetails({ id }) {
           ))}
         </tbody>
       </table>
+
+      <div className="form-buttons">
+        <button className="button" onClick={() => handleAction('edit')}><IconCom name="edit" /> Edit</button>
+      </div>
     </div>
   )
 }
@@ -77,6 +100,8 @@ function SalesHistory({ tabs }) {
   const [customers, setCustomers] = useState([])
   const [data, setData] = useState(null) // { sales, total, filter }
   const [open, setOpen] = useState(null) // the id of the open sale
+  const [reads, setReads] = useState(0) // +1 = read everything again
+  const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -84,7 +109,7 @@ function SalesHistory({ tabs }) {
       .then((response) => response.json())
       .then((result) => (result.ok ? setCustomers(result.customers) : setError(result.error)))
       .catch(() => setError('No connection. Try again.'))
-  }, [])
+  }, [reads])
 
   useEffect(() => {
     let old = false // the filter changed before the answer came
@@ -106,12 +131,24 @@ function SalesHistory({ tabs }) {
       old = true
       clearTimeout(timer)
     }
-  }, [filter])
+  }, [filter, reads])
 
   const change = (news) => {
     setFilter({ ...filter, ...news })
     setOpen(null)
+    setMessage('')
     setError('')
+  }
+
+  const handleOpen = (id) => {
+    setOpen(open === id ? null : id)
+    setMessage('')
+  }
+
+  const handleSaved = (text) => {
+    setMessage(text)
+    setReads(reads + 1)
+    window.scrollTo(0, 0)
   }
 
   if (!data) return error ? <p className="message error" role="alert">{error}</p> : <LoadingCom />
@@ -149,6 +186,7 @@ function SalesHistory({ tabs }) {
         </label>
       </div>
 
+      {message && <p className="message" role="status">{message}</p>}
       {error && <p className="message error" role="alert">{error}</p>}
 
       {/* light = the new answer did not come yet */}
@@ -170,7 +208,7 @@ function SalesHistory({ tabs }) {
           {sales.map((sale) => (
             <li className="reserved-item" key={sale.id}>
               <button className="pickup-link" aria-expanded={open === sale.id}
-                onClick={() => setOpen(open === sale.id ? null : sale.id)}>
+                onClick={() => handleOpen(sale.id)}>
                 <span className="pickup-name">
                   <b>{sale.customer}</b>
                   <small>Sale #{sale.id}, {sale.sold_on}</small>
@@ -182,7 +220,7 @@ function SalesHistory({ tabs }) {
                 </span>
                 <IconCom name="arrow" />
               </button>
-              {open === sale.id && <SaleDetails id={sale.id} />}
+              {open === sale.id && <SaleDetails id={sale.id} reads={reads} onMessage={setMessage} onSaved={handleSaved} />}
             </li>
           ))}
         </ul>

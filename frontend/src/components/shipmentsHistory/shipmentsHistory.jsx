@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import EditShipment from '../editShipment/editShipment'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
 import TabsCom from '../tabsCom/tabsCom'
@@ -10,9 +11,10 @@ import './shipmentsHistory.css'
 
 const types = { vessel: 'Vessel', container: 'Container', opening: 'Opening stock' }
 
-// One import, open under its line
-function ShipmentDetails({ id }) {
+// One import, open under its line. reads = +1 after each save, so we read it again
+function ShipmentDetails({ id, reads, onMessage, onSaved }) {
   const [shipment, setShipment] = useState(null)
+  const [action, setAction] = useState('') // the open form: 'edit'
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -20,10 +22,27 @@ function ShipmentDetails({ id }) {
       .then((response) => response.json())
       .then((data) => (data.ok ? setShipment(data.shipment) : setError(data.error)))
       .catch(() => setError('No connection. Try again.'))
-  }, [id])
+  }, [id, reads])
+
+  const handleAction = (name) => {
+    setAction(name)
+    onMessage('') // the message of the last save goes away
+  }
+
+  const handleSaved = (message) => {
+    setAction('')
+    onSaved(message)
+  }
 
   if (error) return <p className="message error" role="alert">{error}</p>
   if (!shipment) return <p className="box-empty" role="status">Opening...</p>
+  if (action === 'edit') {
+    return (
+      <div className="history-open">
+        <EditShipment shipment={shipment} onSaved={handleSaved} onClose={() => setAction('')} />
+      </div>
+    )
+  }
 
   // an old import with nothing left in the rooms has no label
   const inRooms = shipment.in_rooms > 0
@@ -77,6 +96,10 @@ function ShipmentDetails({ id }) {
           ))}
         </tbody>
       </table>
+
+      <div className="form-buttons">
+        <button className="button" onClick={() => handleAction('edit')}><IconCom name="edit" /> Edit</button>
+      </div>
     </div>
   )
 }
@@ -86,6 +109,8 @@ function ShipmentsHistory({ tabs }) {
   const [filter, setFilter] = useState({ find: '', date: '' })
   const [data, setData] = useState(null) // { shipments, total, filter }
   const [open, setOpen] = useState(null) // the id of the open import
+  const [reads, setReads] = useState(0) // +1 = read everything again
+  const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -108,12 +133,24 @@ function ShipmentsHistory({ tabs }) {
       old = true
       clearTimeout(timer)
     }
-  }, [filter])
+  }, [filter, reads])
 
   const change = (news) => {
     setFilter({ ...filter, ...news })
     setOpen(null)
+    setMessage('')
     setError('')
+  }
+
+  const handleOpen = (id) => {
+    setOpen(open === id ? null : id)
+    setMessage('')
+  }
+
+  const handleSaved = (text) => {
+    setMessage(text)
+    setReads(reads + 1)
+    window.scrollTo(0, 0)
   }
 
   if (!data) return error ? <p className="message error" role="alert">{error}</p> : <LoadingCom />
@@ -140,6 +177,7 @@ function ShipmentsHistory({ tabs }) {
         </label>
       </div>
 
+      {message && <p className="message" role="status">{message}</p>}
       {error && <p className="message error" role="alert">{error}</p>}
 
       {/* light = the new answer did not come yet */}
@@ -161,7 +199,7 @@ function ShipmentsHistory({ tabs }) {
           {shipments.map((shipment) => (
             <li className="reserved-item" key={shipment.id}>
               <button className="pickup-link" aria-expanded={open === shipment.id}
-                onClick={() => setOpen(open === shipment.id ? null : shipment.id)}>
+                onClick={() => handleOpen(shipment.id)}>
                 <span className="pickup-name">
                   <b>{shipment.vessel}</b>
                   <small>Import #{shipment.id}, {shipment.arrived_on}</small>
@@ -173,7 +211,7 @@ function ShipmentsHistory({ tabs }) {
                 </span>
                 <IconCom name="arrow" />
               </button>
-              {open === shipment.id && <ShipmentDetails id={shipment.id} />}
+              {open === shipment.id && <ShipmentDetails id={shipment.id} reads={reads} onMessage={setMessage} onSaved={handleSaved} />}
             </li>
           ))}
         </ul>
