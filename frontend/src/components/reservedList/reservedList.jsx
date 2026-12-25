@@ -9,6 +9,8 @@ import '../roomForm/roomForm.css'
 import '../stockTable/stockTable.css'
 import './reservedList.css'
 
+const show = (element) => element?.scrollIntoView({ block: 'center' }) // an error is never out of the screen
+
 // What each customer bought and did not collect yet. Press a line to collect from it
 function ReservedList({ tabs }) {
   const { state } = useLocation()
@@ -39,6 +41,9 @@ function ReservedList({ tabs }) {
 
   if (!customers) return error ? <p className="message error" role="alert">{error}</p> : <LoadingCom />
 
+  // The save was refused and the new list has no such line: another phone collected all of it
+  const gone = reads > 0 && open && !customers.some((customer) => customer.items.some((item) => item.id === open))
+
   return (
     <div className="page">
       <header>
@@ -48,6 +53,7 @@ function ReservedList({ tabs }) {
 
       {message && <p className="message" role="status">{message}</p>}
       {error && <p className="message error" role="alert">{error}</p>}
+      {gone && <p className="message error" role="alert" ref={show}>Not saved. All the cartons of this line are already collected.</p>}
       {customers.length === 0 && (
         <div className="box">
           <p className="box-empty">No reserved cartons are waiting. A reserved sale stays here until the customer collects all of it.</p>
