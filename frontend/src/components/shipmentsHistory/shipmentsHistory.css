@@ -1,0 +1,78 @@
+/* Imports and Sales have the same look: the fields that find, the totals, then the list */
+.history-find {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.history-find .field {
+  flex: 1 1 150px;
+}
+
+.history-find .field:first-child {
+  flex: 2 1 300px;
+}
+
+.history {
+  transition: opacity 0.2s;
+}
+
+.history.waiting {
+  opacity: 0.5;
+}
+
+.history-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 26px;
+  margin: 0 0 12px;
+  color: var(--ink-soft);
+}
+
+.history-total b {
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+/* what is in the open line */
+.history-open {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 18px;
+  background: white;
+  border-radius: 20px;
+  animation: come-up 0.5s ease-out;
+}
+
+.history-open table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.history-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0 0 18px;
+}
+
+.history-facts dt {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.history-facts dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+@media (max-width: 620px) {
+  .history-open {
+    padding: 14px;
+  }
+}

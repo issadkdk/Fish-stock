@@ -11,11 +11,17 @@ import SaleForm from './components/saleForm/saleForm'
 import ReservedList from './components/reservedList/reservedList'
 import StockCount from './components/stockCount/stockCount'
 import SearchStock from './components/searchStock/searchStock'
+import ShipmentsHistory from './components/shipmentsHistory/shipmentsHistory'
+import SalesHistory from './components/salesHistory/salesHistory'
 import SoonCom from './components/soonCom/soonCom'
 
 const saleTabs = [
   { to: '/sale', text: 'New sale' },
   { to: '/sale/reserved', text: 'Reserved' },
+]
+const historyTabs = [
+  { to: '/history', text: 'Imports' },
+  { to: '/history/sales', text: 'Sales' },
 ]
 
 function App() {
@@ -35,6 +41,8 @@ function App() {
           <Route path="/import" element={<ImportForm />} />
           <Route path="/sale" element={<SaleForm tabs={saleTabs} />} />
           <Route path="/sale/reserved" element={<ReservedList tabs={saleTabs} />} />
+          <Route path="/history" element={<ShipmentsHistory tabs={historyTabs} />} />
+          <Route path="/history/sales" element={<SalesHistory tabs={historyTabs} />} />
           <Route path="*" element={<SoonCom />} />
         </Route>
       </Routes>

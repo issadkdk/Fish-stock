@@ -1,0 +1,17 @@
+/* when the cartons left the rooms, and from where. Dashes = they are still there */
+.history .sale-pickup {
+  margin-top: 6px;
+  padding-left: 12px;
+  border-left: 3px solid var(--blue);
+}
+
+/* on a phone the date is on one line, and the place under it */
+.sale-pickup span {
+  display: inline-block;
+}
+
+.history .sale-pickup.waiting {
+  font-weight: 600;
+  color: var(--ink);
+  border-left-style: dashed;
+}
