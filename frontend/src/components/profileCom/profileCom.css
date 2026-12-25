@@ -17,6 +17,11 @@
   transition: background 0.3s;
 }
 
+.profile-button .sidebar-text {
+  padding-right: 10px;
+  text-overflow: ellipsis;
+}
+
 .profile-button:hover {
   background: rgba(43, 108, 212, 0.12);
 }
@@ -58,20 +63,33 @@
   }
 }
 
+.profile-menu strong {
+  overflow-wrap: anywhere;
+}
+
 .profile-menu span {
+  margin-bottom: 6px;
   color: var(--ink-soft);
 }
 
+.profile-menu a,
 .profile-menu button {
   display: flex;
   align-items: center;
   gap: 10px;
   height: 46px;
-  margin-top: 14px;
+  margin-top: 8px;
   padding: 0 14px;
   font-weight: 600;
   color: white;
+  text-decoration: none;
   background: var(--blue);
   border: none;
   border-radius: 23px;
+}
+
+.profile-menu a {
+  color: var(--blue);
+  background: white;
+  border: 1px solid var(--blue-light);
 }

@@ -16,6 +16,7 @@ import SalesHistory from './components/salesHistory/salesHistory'
 import MovementsHistory from './components/movementsHistory/movementsHistory'
 import StockOnDate from './components/stockOnDate/stockOnDate'
 import StockCheck from './components/stockCheck/stockCheck'
+import SettingsCom from './components/settingsCom/settingsCom'
 import SoonCom from './components/soonCom/soonCom'
 
 const saleTabs = [
@@ -52,6 +53,7 @@ function App() {
           <Route path="/history/changes" element={<MovementsHistory tabs={historyTabs} />} />
           <Route path="/history/date" element={<StockOnDate tabs={historyTabs} />} />
           <Route path="/history/check" element={<StockCheck tabs={historyTabs} />} />
+          <Route path="/settings" element={<SettingsCom />} />
           <Route path="*" element={<SoonCom />} />
         </Route>
       </Routes>

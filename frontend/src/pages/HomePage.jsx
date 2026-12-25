@@ -9,10 +9,10 @@ import './HomePage.css'
 // outlet = the component of the route we are on (App.jsx decides which one)
 function HomePage() {
   const [open, setOpen] = useState(window.innerWidth > 900)
-  const { pathname } = useLocation()
-  const outlet = useOutlet()
+  const { pathname, key } = useLocation()
+  const [home, setHome] = useState({ company: {}, user: null })
+  const outlet = useOutlet(setHome) // Settings uses it: a new name or picture shows right away
   const [shown, setShown] = useState({ pathname, outlet }) // the section we see now
-  const [home, setHome] = useState({ company: '', user: null })
 
   useEffect(() => {
     fetch('/api/get_home.php')
@@ -28,24 +28,28 @@ function HomePage() {
     return () => clearTimeout(wait)
   }, [pathname, outlet, shown])
 
+  // Settings is opened from the profile menu. On a phone the big menu closes after it, like for the other lines
+  useEffect(() => {
+    if (pathname !== '/settings' || window.innerWidth > 900) return
+    const wait = setTimeout(() => setOpen(false), 250)
+    return () => clearTimeout(wait)
+  }, [pathname, key])
+
   return (
     <div className="home">
-      <img
-        className="home-picture"
-        src="/api/get_image.php?name=background"
-        alt=""
-        onError={(e) => (e.target.hidden = true)}
-      />
+      {home.company.background && (
+        <img className="home-picture" src={'/api/get_image.php?name=background&v=' + home.company.background} alt="" />
+      )}
 
       <div className="home-topbar">
         <button onClick={() => setOpen(true)} aria-label="Open menu">
           <IconCom name="menu" />
         </button>
-        <strong>{home.company}</strong>
+        <strong>{home.company.name}</strong>
         <FishCom />
       </div>
 
-      <SidebarCom open={open} setOpen={setOpen} company={home.company} user={home.user} />
+      <SidebarCom open={open} setOpen={setOpen} company={home.company.name} user={home.user} />
       {open && <div className="home-shade" onClick={() => setOpen(false)} />}
 
       <main className="home-page">

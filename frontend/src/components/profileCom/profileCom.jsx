@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import IconCom from '../iconCom/iconCom'
 import './profileCom.css'
 
 function ProfileCom({ user }) {
   const [showMenu, setShowMenu] = useState(false)
-  const [hasPicture, setHasPicture] = useState(true)
   const navigate = useNavigate()
 
   const handleLogout = async () => {
@@ -19,6 +18,9 @@ function ProfileCom({ user }) {
         <div className="profile-menu">
           <strong>{user.username}</strong>
           <span>Admin</span>
+          <Link to="/settings" onClick={() => setShowMenu(false)}>
+            <IconCom name="settings" /> Settings
+          </Link>
           <button onClick={handleLogout}>
             <IconCom name="logout" /> Log out
           </button>
@@ -27,8 +29,8 @@ function ProfileCom({ user }) {
 
       <button className="profile-button" onClick={() => setShowMenu(!showMenu)}
         aria-label="Profile" aria-expanded={showMenu}>
-        {hasPicture ? (
-          <img src="/api/get_image.php?name=profile" alt="" onError={() => setHasPicture(false)} />
+        {user.photo ? (
+          <img src={'/api/get_image.php?name=profile&v=' + user.photo} alt="" />
         ) : (
           <span className="profile-letter">{user.username[0].toUpperCase()}</span>
         )}
