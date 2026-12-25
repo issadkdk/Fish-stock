@@ -134,6 +134,7 @@ function SaleForm({ tabs }) {
             {saved.type === 'reserved' && ' They wait in the rooms until the customer collects them.'}
           </p>
           <div className="form-buttons">
+            <a className="button" href={'/api/get_sale_pdf.php?id=' + saved.id} target="_blank"><IconCom name="pdf" /> PDF</a>
             <Link className="button" to="/sale"><IconCom name="plus" /> New sale</Link>
             {saved.type === 'reserved' && <Link className="button" to="/sale/reserved"><IconCom name="bag" /> Reserved</Link>}
             <Link className="button" to="/home"><IconCom name="dashboard" /> Dashboard</Link>
@@ -204,7 +205,7 @@ function SaleForm({ tabs }) {
                       {lot.days_left < 0 && <span className="expired">Expired</span>}
                     </td>
                     <td>{Number(line.cartons).toLocaleString('en')}</td>
-                    <td>{((line.cartons * lot.kg) / 1000).toFixed(1)}</td>
+                    <td>{(Math.round((line.cartons * lot.kg) / 100) / 10).toFixed(1)}</td>
                   </tr>
                 )
               })}

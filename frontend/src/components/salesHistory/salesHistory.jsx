@@ -95,6 +95,7 @@ function SaleDetails({ id, reads, onMessage, onSaved }) {
       <div className="form-buttons">
         <button className="button" onClick={() => handleAction('edit')}><IconCom name="edit" /> Edit</button>
         <button className="button" onClick={() => handleAction('fix')}><IconCom name="fix" /> Fix a number</button>
+        <a className="button" href={'/api/get_sale_pdf.php?id=' + id} target="_blank"><IconCom name="pdf" /> PDF</a>
       </div>
     </div>
   )

@@ -99,6 +99,7 @@ function ImportForm() {
           <h1>Import #{saved.id} is saved</h1>
           <p>{saved.cartons.toLocaleString('en')} cartons, {saved.tons.toLocaleString('en')} tons are in the rooms.</p>
           <div className="form-buttons">
+            <a className="button" href={'/api/get_shipment_pdf.php?id=' + saved.id} target="_blank"><IconCom name="pdf" /> PDF</a>
             <Link className="button" to="/import"><IconCom name="plus" /> New import</Link>
             <Link className="button" to="/home"><IconCom name="dashboard" /> Dashboard</Link>
           </div>

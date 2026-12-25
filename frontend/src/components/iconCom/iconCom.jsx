@@ -24,6 +24,7 @@ const icons = {
   count: 'M9 4h6v3.5H9zM9 5.5H6V20h12V5.5h-3M9 13.5l2.2 2.2 4-4.2',
   fix: 'M9.5 4L7 20M17 4l-2.5 16M4.5 9h16M3.5 15h16',
   sort: 'M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5',
+  pdf: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
 }
 
 function IconCom({ name }) {
