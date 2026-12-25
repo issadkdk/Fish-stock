@@ -13,6 +13,9 @@ import StockCount from './components/stockCount/stockCount'
 import SearchStock from './components/searchStock/searchStock'
 import ShipmentsHistory from './components/shipmentsHistory/shipmentsHistory'
 import SalesHistory from './components/salesHistory/salesHistory'
+import MovementsHistory from './components/movementsHistory/movementsHistory'
+import StockOnDate from './components/stockOnDate/stockOnDate'
+import StockCheck from './components/stockCheck/stockCheck'
 import SoonCom from './components/soonCom/soonCom'
 
 const saleTabs = [
@@ -22,6 +25,9 @@ const saleTabs = [
 const historyTabs = [
   { to: '/history', text: 'Imports' },
   { to: '/history/sales', text: 'Sales' },
+  { to: '/history/changes', text: 'Changes' },
+  { to: '/history/date', text: 'Stock on a date' },
+  { to: '/history/check', text: 'Check' },
 ]
 
 function App() {
@@ -43,6 +49,9 @@ function App() {
           <Route path="/sale/reserved" element={<ReservedList tabs={saleTabs} />} />
           <Route path="/history" element={<ShipmentsHistory tabs={historyTabs} />} />
           <Route path="/history/sales" element={<SalesHistory tabs={historyTabs} />} />
+          <Route path="/history/changes" element={<MovementsHistory tabs={historyTabs} />} />
+          <Route path="/history/date" element={<StockOnDate tabs={historyTabs} />} />
+          <Route path="/history/check" element={<StockCheck tabs={historyTabs} />} />
           <Route path="*" element={<SoonCom />} />
         </Route>
       </Routes>

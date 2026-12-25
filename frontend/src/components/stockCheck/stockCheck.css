@@ -1,0 +1,16 @@
+.check-good h2 {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.check-good p {
+  max-width: 46ch;
+  margin: 0;
+}
+
+.stock .check-wrong {
+  font-weight: 600;
+  color: var(--expired);
+}

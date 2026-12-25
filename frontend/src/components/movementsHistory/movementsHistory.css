@@ -1,0 +1,44 @@
+/* one date field alone in its line. Stock on a date uses it too */
+.one-date {
+  max-width: 300px;
+}
+
+.changes-day + .changes-day {
+  margin-top: 26px;
+}
+
+/* icon | product | from where to where, and why | how many */
+.box-list .change {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 2fr) minmax(0, 3fr) minmax(140px, auto);
+  gap: 4px 14px;
+}
+
+.change b {
+  white-space: normal;
+}
+
+.change-place {
+  overflow-wrap: anywhere;
+}
+
+.change-cartons {
+  text-align: right;
+}
+
+.change .change-cartons b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* on a phone the place goes under the product */
+@media (max-width: 620px) {
+  .box-list .change {
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+  }
+
+  .change-place {
+    grid-row: 2;
+    grid-column: 2 / -1;
+  }
+}
