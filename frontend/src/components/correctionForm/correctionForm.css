@@ -1,0 +1,48 @@
+/* the number now, an arrow, and the right number beside it */
+.fix-numbers {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 200px);
+  align-items: end;
+  justify-content: start;
+  gap: 8px 16px;
+}
+
+.fix-numbers p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.edit-form .fix-numbers b {
+  display: block;
+  height: 50px;
+  margin-top: 6px;
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+  line-height: 50px;
+}
+
+/* we wrote another number, so the old one is not right any more */
+.edit-form .fix-numbers.changed b {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.fix-numbers svg {
+  margin-bottom: 14px;
+  color: var(--blue);
+}
+
+.fix-numbers .field input {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+/* what this number is, under the numbers */
+.fix-numbers small {
+  grid-column: 1 / -1;
+}
+
+.fix-follow {
+  margin: 0;
+}

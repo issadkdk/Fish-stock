@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import CorrectionForm from '../correctionForm/correctionForm'
 import EditShipment from '../editShipment/editShipment'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
@@ -14,7 +15,8 @@ const types = { vessel: 'Vessel', container: 'Container', opening: 'Opening stoc
 // One import, open under its line. reads = +1 after each save, so we read it again
 function ShipmentDetails({ id, reads, onMessage, onSaved }) {
   const [shipment, setShipment] = useState(null)
-  const [action, setAction] = useState('') // the open form: 'edit'
+  const [action, setAction] = useState('') // the open form: 'edit' or 'fix'
+  const [refused, setRefused] = useState(0) // +1 = a number changed before our save, so we read it again
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -22,7 +24,7 @@ function ShipmentDetails({ id, reads, onMessage, onSaved }) {
       .then((response) => response.json())
       .then((data) => (data.ok ? setShipment(data.shipment) : setError(data.error)))
       .catch(() => setError('No connection. Try again.'))
-  }, [id, reads])
+  }, [id, reads, refused])
 
   const handleAction = (name) => {
     setAction(name)
@@ -36,10 +38,13 @@ function ShipmentDetails({ id, reads, onMessage, onSaved }) {
 
   if (error) return <p className="message error" role="alert">{error}</p>
   if (!shipment) return <p className="box-empty" role="status">Opening...</p>
-  if (action === 'edit') {
+  if (action) {
     return (
       <div className="history-open">
-        <EditShipment shipment={shipment} onSaved={handleSaved} onClose={() => setAction('')} />
+        {action === 'edit'
+          ? <EditShipment shipment={shipment} onSaved={handleSaved} onClose={() => setAction('')} />
+          : <CorrectionForm shipment={shipment} onSaved={handleSaved} onRefused={() => setRefused(refused + 1)}
+            onClose={() => setAction('')} />}
       </div>
     )
   }
@@ -99,6 +104,7 @@ function ShipmentDetails({ id, reads, onMessage, onSaved }) {
 
       <div className="form-buttons">
         <button className="button" onClick={() => handleAction('edit')}><IconCom name="edit" /> Edit</button>
+        <button className="button" onClick={() => handleAction('fix')}><IconCom name="fix" /> Fix a number</button>
       </div>
     </div>
   )
