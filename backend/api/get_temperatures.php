@@ -21,4 +21,5 @@ foreach ($stmt->fetchAll() as $row) {
     ];
 }
 
-echo json_encode(['ok' => true, 'days' => array_values($days)]);
+// 28 readings are 14 whole days or more. Only a day after these can miss one of its readings
+echo json_encode(['ok' => true, 'days' => array_slice(array_values($days), 0, 14)]);
