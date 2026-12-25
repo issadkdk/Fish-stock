@@ -6,6 +6,7 @@ import LoadingCom from '../loadingCom/loadingCom'
 import MoveForm from '../moveForm/moveForm'
 import RoomForm from '../roomForm/roomForm'
 import RoomView from '../roomView/roomView'
+import TemperatureLog from '../temperatureLog/temperatureLog'
 import '../stockTable/stockTable.css'
 import './roomCom.css'
 
@@ -154,6 +155,8 @@ function RoomCom() {
           </table>
         )}
       </div>
+
+      <TemperatureLog room={room.id} onSaved={() => refresh('')} />
     </div>
   )
 }

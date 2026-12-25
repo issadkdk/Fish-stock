@@ -1,0 +1,71 @@
+.temperature-form {
+  display: grid;
+  grid-template-columns: 180px 230px 160px minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+/* the words over the choice stay on the same line as the other fields */
+.temperature-form .choice {
+  margin-top: 28px;
+}
+
+.temperature-form .choice legend {
+  top: -28px;
+}
+
+.temperature-form .message,
+.temperature-form .form-buttons {
+  grid-column: 1 / -1;
+}
+
+/* a saved reading: press it to fix it */
+.temperature {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  border-radius: 12px;
+}
+
+button.temperature {
+  font-weight: 600;
+  color: inherit;
+}
+
+.temperature svg {
+  width: 18px;
+  height: 18px;
+  color: var(--blue);
+}
+
+/* the date is in the middle of its line, like the readings */
+.temperature-form ~ .stock td:first-child {
+  vertical-align: middle;
+}
+
+@media (max-width: 1100px) {
+  .temperature-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .temperature-form .choice {
+    order: -1;
+    grid-column: 1 / -1;
+  }
+
+  .temperature-form .field:last-of-type {
+    grid-column: 1 / -1;
+  }
+
+  .temperature {
+    gap: 4px;
+  }
+}
