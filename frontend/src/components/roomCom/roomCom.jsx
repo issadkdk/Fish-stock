@@ -16,7 +16,7 @@ function RoomCom() {
   const { pathname, search, key, state } = useLocation()
   const navigate = useNavigate()
   const [room, setRoom] = useState(null)
-  const [chosen, setChosen] = useState(null) // null = the first section that has cartons
+  const [chosen, setChosen] = useState(null) // the id of a section. null = the first one that has cartons
   const [action, setAction] = useState('') // the open form of the section: 'move' or 'damage'
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -61,19 +61,20 @@ function RoomCom() {
 
   const { sections } = room
   // The search opens /rooms/1?section=4: this section is chosen, and it lights up
-  const asked = sections.findIndex((item) => String(item.id) === new URLSearchParams(search).get('section'))
-  const lit = chosen === null && asked !== -1
-  const place = chosen ?? (lit ? asked : Math.max(0, sections.findIndex((item) => item.cartons > 0)))
-  const section = sections[place]
+  const asked = Number(new URLSearchParams(search).get('section'))
+  // Not there any more = another phone made the room smaller
+  const section = sections.find((item) => item.id === (chosen ?? asked))
+    ?? sections.find((item) => item.cartons > 0) ?? sections[0]
+  const lit = chosen === null && section.id === asked
   const total = sections.reduce((sum, item) => sum + item.cartons, 0)
 
   const handleChoose = (index) => {
-    setChosen(index)
+    setChosen(sections[index].id)
     setAction('')
   }
 
   const handleAction = (name) => {
-    setChosen(place) // this section stays open, even if we empty it
+    setChosen(section.id) // this section stays open, even if we empty it
     setAction(name)
   }
 
@@ -106,7 +107,7 @@ function RoomCom() {
       {state?.message && <p className="message" role="status">{state.message}</p>}
       {error && <p className="message error" role="alert">{error}</p>}
 
-      <RoomView sections={sections} chosen={place} lit={lit} onChoose={handleChoose} />
+      <RoomView sections={sections} chosen={sections.indexOf(section)} lit={lit} onChoose={handleChoose} />
 
       {/* key: the lines come in again when we choose another section */}
       <div className="box" key={section.id}>
