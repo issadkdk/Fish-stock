@@ -21,6 +21,9 @@ function ProfileCom({ user }) {
           <Link to="/settings" onClick={() => setShowMenu(false)}>
             <IconCom name="settings" /> Settings
           </Link>
+          <a href="/api/get_backup.php" download onClick={() => setShowMenu(false)}>
+            <IconCom name="download" /> Backup
+          </a>
           <button onClick={handleLogout}>
             <IconCom name="logout" /> Log out
           </button>
