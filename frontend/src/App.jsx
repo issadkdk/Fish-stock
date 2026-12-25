@@ -10,6 +10,7 @@ import ImportForm from './components/importForm/importForm'
 import SaleForm from './components/saleForm/saleForm'
 import ReservedList from './components/reservedList/reservedList'
 import StockCount from './components/stockCount/stockCount'
+import SearchStock from './components/searchStock/searchStock'
 import SoonCom from './components/soonCom/soonCom'
 
 const saleTabs = [
@@ -26,6 +27,7 @@ function App() {
         {/* HomePage stays, and the section inside it changes */}
         <Route element={<ProtectedRoute><HomePage /></ProtectedRoute>}>
           <Route path="/home" element={<DashboardCom />} />
+          <Route path="/search" element={<SearchStock />} />
           <Route path="/rooms/new" element={<RoomForm />} />
           <Route path="/rooms/archived" element={<ArchivedRooms />} />
           <Route path="/rooms/count" element={<StockCount />} />

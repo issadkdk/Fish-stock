@@ -13,7 +13,7 @@ import './roomCom.css'
 // One room alone on the screen: its 3D view, then the products of the chosen section
 function RoomCom() {
   const { id } = useParams()
-  const { pathname, key, state } = useLocation()
+  const { pathname, search, key, state } = useLocation()
   const navigate = useNavigate()
   const [room, setRoom] = useState(null)
   const [chosen, setChosen] = useState(null) // null = the first section that has cartons
@@ -60,7 +60,10 @@ function RoomCom() {
   if (editing) return <RoomForm room={room} onClose={handleClose} />
 
   const { sections } = room
-  const place = chosen ?? Math.max(0, sections.findIndex((section) => section.cartons > 0))
+  // The search opens /rooms/1?section=4: this section is chosen, and it lights up
+  const asked = sections.findIndex((item) => String(item.id) === new URLSearchParams(search).get('section'))
+  const lit = chosen === null && asked !== -1
+  const place = chosen ?? (lit ? asked : Math.max(0, sections.findIndex((item) => item.cartons > 0)))
   const section = sections[place]
   const total = sections.reduce((sum, item) => sum + item.cartons, 0)
 
@@ -75,7 +78,7 @@ function RoomCom() {
   }
 
   // The same address again = a new key, so the room is read again
-  const refresh = (message) => navigate(pathname, { replace: true, state: { message } })
+  const refresh = (message) => navigate(pathname + search, { replace: true, state: { message } })
 
   const handleSaved = (message) => {
     setAction('')
@@ -103,7 +106,7 @@ function RoomCom() {
       {state?.message && <p className="message" role="status">{state.message}</p>}
       {error && <p className="message error" role="alert">{error}</p>}
 
-      <RoomView sections={sections} chosen={place} onChoose={handleChoose} />
+      <RoomView sections={sections} chosen={place} lit={lit} onChoose={handleChoose} />
 
       {/* key: the lines come in again when we choose another section */}
       <div className="box" key={section.id}>

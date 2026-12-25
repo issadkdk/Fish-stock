@@ -3,7 +3,7 @@ require_once __DIR__ . '/../config/auth.php';
 
 // 1. Every lot with every section where it has cartons, the oldest arrival first
 $rows = db()->query(
-    'SELECT l.id, p.code AS product, v.name AS vessel, l.carton_kg, l.cartons_left,
+    'SELECT l.id, p.code AS product, p.species, v.name AS vessel, l.carton_kg, l.cartons_left,
             s.arrival_date, s.production_date, s.expiry_date, DATEDIFF(s.expiry_date, CURDATE()) AS days_left,
             r.id AS room_id, r.name AS room, rs.id AS section_id, rs.code AS section, ll.cartons
      FROM lot_locations ll
@@ -25,6 +25,7 @@ foreach ($rows as $row) {
     $lots[$id] ??= [
         'id' => $id,
         'product' => $row['product'],
+        'group' => $row['species'] ?? '',
         'vessel' => $row['vessel'],
         'kg' => (float) $row['carton_kg'],
         'cartons' => $row['cartons_left'], // to sell

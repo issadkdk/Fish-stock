@@ -10,8 +10,8 @@ const walls = ['back', 'left', 'right', 'door-left', 'door-right']
 // The room in 3D, and we turn it with the mouse, the finger or the arrow keys.
 // Row 1 is on the left when we walk in, and column 1 is next to the door.
 // sections = [{ id: 1, code: 'A', row: 1, col: 1, cartons: 620 }, ...]
-// chosen = the place of the chosen section in the list
-function RoomView({ sections, chosen, onChoose }) {
+// chosen = the place of the chosen section in the list. lit = this section lights up, we came from the search
+function RoomView({ sections, chosen, lit, onChoose }) {
   const [view, setView] = useState(null) // { turn, tilt } in degrees, null = the first view
   const [moving, setMoving] = useState(false)
   const [size, setSize] = useState({ width: 900, height: 500 }) // the blue box on the screen
@@ -100,7 +100,7 @@ function RoomView({ sections, chosen, onChoose }) {
           {sections.map((section, index) => (
             <div
               key={section.row + '-' + section.col}
-              className={'block' + (section.cartons > 0 ? ' full' : '') + (index === chosen ? ' chosen' : '')}
+              className={'block' + (section.cartons > 0 ? ' full' : '') + (index === chosen ? ' chosen' : '') + (index === chosen && lit ? ' lit' : '')}
               style={{
                 gridRow: sections.length / 2 + 1 - section.col,
                 gridColumn: section.row * 2 - 1,
