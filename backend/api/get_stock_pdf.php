@@ -2,10 +2,10 @@
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
-// 1. Every lot that has cartons in the rooms, in the order it was entered (lot id).
-//    Qty = the cartons in the rooms now. A lot that is sold out but still waiting for its customer is in the rooms too
+// 1. Every lot that has cartons in the rooms, in the order it was entered.
+//    A lot that is sold out but still waiting for its customer is in the rooms too
 $lots = db()->query(
-    "SELECT v.name AS vessel, p.code AS product, COALESCE(NULLIF(p.species, ''), p.code) AS species, l.carton_kg,
+    "SELECT v.name AS vessel, p.code AS product, COALESCE(NULLIF(p.species, ''), p.code) AS product_group, l.carton_kg,
             (SELECT SUM(ll.cartons) FROM lot_locations ll WHERE ll.lot_id = l.id) AS in_rooms
      FROM stock_lots l
      JOIN products p ON p.id = l.product_id
@@ -16,57 +16,51 @@ $lots = db()->query(
 )->fetchAll();
 $company = db()->query('SELECT name FROM company')->fetch();
 
-// 2. How we write a text (nobody can put HTML in the page), a whole number, a kg (20, 22.5), and MT with 2 decimals
-$text = fn ($value) => htmlspecialchars($value ?? '');
-$int = fn ($value) => number_format($value, 0, '.', '');
-$kgs = fn ($value) => rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
-$mt = fn ($kg) => number_format($kg / 1000, 2, '.', '');
-
-// 3. Group the lines by species and carton kg, in the order the groups first appear (not alphabetical)
+// 2. The lines with the same group and the same carton kg go together. The groups keep the order they were entered
 $groups = [];
-$order = [];
-foreach ($lots as $lot) {
-    $key = mb_strtolower($lot['species']) . '|' . $lot['carton_kg'];
-    if (!isset($groups[$key])) {
-        $groups[$key] = ['lines' => [], 'qty' => 0];
-        $order[] = $key;
-    }
-    $groups[$key]['lines'][] = $lot;
-    $groups[$key]['qty'] += (int) $lot['in_rooms'];
-}
+foreach ($lots as $lot) $groups[mb_strtolower($lot['product_group']) . ' ' . $lot['carton_kg']][] = $lot;
 
-// 4. The lines. A group with more than one line gets one grey TOTAL (CTNS) box beside all its lines
+// 3. How we write a text (nobody can put HTML in the page), and tons with 2 decimals
+$text = fn ($value) => htmlspecialchars($value ?? '');
+$tons = fn ($kg) => number_format($kg / 1000, 2, '.', '');
+
+// 4. The lines of the table. Each line draws its own part of the grey box of its group, because one tall cell
+//    breaks when the group goes over 2 pages. The total is in the middle of the box
 $rows = '';
-$allQty = 0;
-$allKg = 0;
-foreach ($order as $key) {
-    $group = $groups[$key];
-    $count = count($group['lines']);
-    foreach ($group['lines'] as $i => $lot) {
-        $qty = (int) $lot['in_rooms'];
-        $allQty += $qty;
-        $allKg += $qty * $lot['carton_kg'];
-        $rows .= "<tr>
+$cartons = 0;
+$kg = 0;
+foreach ($groups as $lines) {
+    $count = count($lines);
+    $total = array_sum(array_column($lines, 'in_rooms'));
+    $cartons += $total;
+    $kg += $total * $lines[0]['carton_kg'];
+
+    foreach ($lines as $i => $lot) {
+        $weight = (float) $lot['carton_kg']; // 20.00 -> 20
+        $class = $count > 1 ? 'group' : '';
+        if ($i === 0) $class .= ' first';
+        if ($i === $count - 1) $class .= ' last';
+        $box = '';
+        if ($count > 1 && $i === intdiv($count, 2)) {
+            $box = "<div>$total</div>";
+            if ($count % 2 === 0) $class .= ' between'; // 2 lines in the middle: the total is between them
+        }
+        $rows .= "<tr class=\"$class\">
             <td>{$text($lot['vessel'])}</td>
             <td>{$text($lot['product'])}</td>
-            <td>{$kgs($lot['carton_kg'])}</td>
-            <td>{$int($qty)}</td>";
-        if ($i === 0) {
-            $rows .= $count > 1
-                ? "<td rowspan=\"$count\" class=\"total\">{$int($group['qty'])}</td>"
-                : '<td></td>';
-        }
-        $rows .= "<td>{$mt($qty * $lot['carton_kg'])}</td></tr>";
+            <td>$weight</td>
+            <td>{$lot['in_rooms']}</td>
+            <td class=\"box\">$box</td>
+            <td>{$tons($lot['in_rooms'] * $weight)}</td>
+        </tr>";
     }
 }
-
-// 5. The page: the company name and today in the first line, then the columns, the lines and one grand total
-$title = 'Opening Stock of ' . $text($company['name'] ?? '') . ' as on';
-$date = date('j-M-y');
-$body = $lots
-    ? "$rows\n<tr class=\"grand\"><td colspan=\"3\">TOTAL</td><td>{$int($allQty)}</td><td></td><td>{$mt($allKg)}</td></tr>"
+$rows .= $lots
+    ? "<tr class=\"grey\"><td></td><td>TOTAL</td><td></td><td>$cartons</td><td class=\"dark\"></td><td>{$tons($kg)}</td></tr>"
     : '<tr><td colspan="6">The stock is empty.</td></tr>';
 
+// 5. The page, like the paper sheet of the company. The titles come again on each page
+$today = date('j-M-y');
 $html = <<<HTML
 <!DOCTYPE html>
 <html lang="en">
@@ -75,23 +69,43 @@ $html = <<<HTML
 <title>Stock</title>
 <style>
     @page { margin: 34px 30px; }
-    body { font-family: Helvetica, 'DejaVu Sans'; font-size: 11px; color: #14171c; }
-    table { width: 100%; border-collapse: collapse; }
-    td { border: 1px solid #14171c; padding: 5px 6px; text-align: center; vertical-align: middle; }
-    .title { font-size: 15px; font-weight: bold; padding: 9px; text-decoration: underline; }
-    .title-date { font-size: 15px; font-weight: bold; }
-    .head td { background: #d9d9d9; font-weight: bold; }
-    .total { background: #d9d9d9; font-weight: bold; }
-    .grand td { background: #d9d9d9; font-weight: bold; }
+    body { font-family: Helvetica, 'DejaVu Sans'; font-size: 14px; color: black; }
+    table { width: 100%; border-collapse: collapse; border: 2px solid black; }
+    td { padding: 9px 4px; text-align: center; border: 1px solid black; overflow-wrap: anywhere; }
+    .title td { font-weight: bold; text-decoration: underline; }
+    .title .name { padding-right: 8px; text-align: right; }
+    .title .date { padding-left: 28px; text-align: left; }
+    .thin td { height: 14px; padding: 0; }
+    .grey td { font-weight: bold; background: #e7e6e6; }
+    .head td { border-top-width: 2px; border-bottom-width: 2px; }
+    .head .small { font-size: 12px; }
+    .grey .dark, .group .box { background: #d0cece; }
+    .group .box { border-top: none; border-bottom: none; }
+    .group.first td { border-top: 2px solid black; }
+    .group.last td { border-bottom: 2px solid black; }
+    .between { page-break-before: avoid; }
+    .between .box div { position: relative; top: -18px; } /* half a line up */
 </style>
 </head>
 <body>
     <table>
         <thead>
-            <tr><td class="title" colspan="4">$title</td><td class="title-date">$date</td><td></td></tr>
-            <tr class="head"><td>VESSEL</td><td>SPECIES</td><td>KGS</td><td>Qty (CTNS)</td><td>TOTAL(CTNS)</td><td>MT</td></tr>
+            <tr class="title">
+                <td class="name" colspan="3">Opening Stock of {$text($company['name'])} as on</td>
+                <td class="date" colspan="2">$today</td>
+                <td></td>
+            </tr>
+            <tr class="thin"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr class="grey head">
+                <td width="26%">VESSEL</td>
+                <td width="23%">SPECIES</td>
+                <td width="10%">KGS</td>
+                <td width="14%">Qty (CTNS)</td>
+                <td width="14%" class="small">TOTAL(CTNS)</td>
+                <td width="13%">MT</td>
+            </tr>
         </thead>
-        <tbody>$body</tbody>
+        <tbody>$rows</tbody>
     </table>
 </body>
 </html>
