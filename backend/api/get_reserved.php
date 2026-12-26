@@ -8,7 +8,7 @@ $rows = db()->query(
      JOIN room_sections s ON s.id = ll.section_id
      JOIN rooms r ON r.id = s.room_id
      WHERE ll.cartons > 0
-     ORDER BY r.name, s.pos_row, s.pos_col'
+     ORDER BY r.name, LENGTH(s.code), s.code'
 )->fetchAll();
 
 $rooms = [];

@@ -51,7 +51,7 @@ $stmt = db()->prepare(
     'SELECT r.id AS room_id, r.name, s.id, s.code
      FROM room_sections s JOIN rooms r ON r.id = s.room_id
      WHERE s.archived_at IS NULL AND r.archived_at IS NULL AND r.id = COALESCE(?, r.id)
-     ORDER BY r.name, s.pos_row, s.pos_col'
+     ORDER BY r.name, LENGTH(s.code), s.code'
 );
 $stmt->execute([$count['room_id']]);
 

@@ -14,7 +14,7 @@ $rows = db()->query(
      JOIN room_sections rs ON rs.id = ll.section_id
      JOIN rooms r ON r.id = rs.room_id
      WHERE ll.cartons > 0
-     ORDER BY s.arrival_date, l.id, r.name, rs.pos_row, rs.pos_col'
+     ORDER BY s.arrival_date, l.id, r.name, LENGTH(rs.code), rs.code'
 )->fetchAll();
 
 // 2. Put the sections in their room, and the rooms in their lot

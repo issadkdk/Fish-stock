@@ -61,33 +61,40 @@ CREATE TABLE stock_lots (
   CONSTRAINT chk_lots_left CHECK (cartons_left >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Cold rooms: always 2 rows, 1 to 13 columns. Never deleted; an empty room can be archived
--- (archived_at set) and restored (archived_at back to NULL) (D2).
+-- Cold rooms, with their real measures in meters, from the inside. Never deleted; an empty room can be
+-- archived (archived_at set) and restored (archived_at back to NULL) (D2).
+-- width_m = the wall of the door. length_m = from the door to the end wall.
+-- door_m = from the left corner to the door, when we stand outside and look in. A door is 2.4 m wide.
 CREATE TABLE rooms (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(50) NOT NULL UNIQUE,
-  grid_rows TINYINT NOT NULL DEFAULT 2,
-  grid_cols TINYINT NOT NULL DEFAULT 2,
+  width_m DECIMAL(5,2) NOT NULL,
+  length_m DECIMAL(5,2) NOT NULL,
+  height_m DECIMAL(4,2) NOT NULL DEFAULT 5,
+  door_m DECIMAL(5,2) NOT NULL,
   archived_at DATETIME NULL,
-  CONSTRAINT chk_rooms_grid CHECK (grid_rows = 2 AND grid_cols BETWEEN 1 AND 13)
+  CONSTRAINT chk_rooms_size CHECK (width_m BETWEEN 3 AND 100 AND length_m BETWEEN 2 AND 100 AND height_m BETWEEN 2 AND 15),
+  CONSTRAINT chk_rooms_door CHECK (door_m >= 0 AND door_m + 2.4 <= width_m)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Sections of a room. Free names up to 30 characters (D1, A2). A re-split archives the empty
--- sections it replaces. active_flag is 1 for an active section and NULL for an archived one;
--- a UNIQUE key never clashes on NULL, so names and squares are unique only among active sections.
--- The position CHECK keeps squares inside 2 x 13, so a room can never have a 27th active section (A8).
+-- Sections of a room: a rectangle on the floor, anywhere in the room. Free names up to 30 characters (D1, A2).
+-- x_m = from the left wall to the section, y_m = from the wall of the door to the section.
+-- A section is never deleted, only archived. active_flag is 1 for an active section and NULL for an archived
+-- one; a UNIQUE key never clashes on NULL, so names are unique only among active sections.
+-- "Inside the walls", "not on another section" and "not in front of the door" are checked by the app.
 CREATE TABLE room_sections (
   id INT AUTO_INCREMENT PRIMARY KEY,
   room_id INT NOT NULL,
   code VARCHAR(30) NOT NULL,
-  pos_row TINYINT NOT NULL,
-  pos_col TINYINT NOT NULL,
+  x_m DECIMAL(5,2) NOT NULL,
+  y_m DECIMAL(5,2) NOT NULL,
+  width_m DECIMAL(5,2) NOT NULL,
+  length_m DECIMAL(5,2) NOT NULL,
   archived_at DATETIME NULL,
   active_flag TINYINT AS (IF(archived_at IS NULL, 1, NULL)) PERSISTENT,
   FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE RESTRICT,
   UNIQUE KEY uq_section (room_id, code, active_flag),
-  UNIQUE KEY uq_position (room_id, pos_row, pos_col, active_flag),
-  CONSTRAINT chk_sections_position CHECK (pos_row BETWEEN 1 AND 2 AND pos_col BETWEEN 1 AND 13)
+  CONSTRAINT chk_sections_size CHECK (x_m >= 0 AND y_m >= 0 AND width_m >= 1 AND length_m >= 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- How many cartons of each lot sit in each section right now
