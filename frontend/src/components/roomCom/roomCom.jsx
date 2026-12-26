@@ -1,26 +1,31 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import DamageForm from '../damageForm/damageForm'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
 import MoveForm from '../moveForm/moveForm'
 import RoomForm from '../roomForm/roomForm'
-import RoomView from '../roomView/roomView'
 import TemperatureLog from '../temperatureLog/temperatureLog'
-import '../stockTable/stockTable.css'
 import './roomCom.css'
 
-// One room alone on the screen: its 3D view, then the products of the chosen section
+const RoomView = lazy(() => import('../roomView/roomView')) // the 3D is big, so it comes only when we open a room
+const types = { vessel: 'Vessel', container: 'Container', opening: 'Opening stock' }
+const number = (value) => value.toLocaleString('en')
+const tons = (cartons, kg) => ((cartons * kg) / 1000).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+// One room alone on the screen: its 3D view, then what we pressed in it, with all the details
 function RoomCom() {
   const { id } = useParams()
   const { pathname, search, key, state } = useLocation()
   const navigate = useNavigate()
   const [room, setRoom] = useState(null)
   const [chosen, setChosen] = useState(null) // the id of a section. null = the first one that has cartons
+  const [lotId, setLotId] = useState(null) // the open product. null = the first one of the section
   const [action, setAction] = useState('') // the open form of the section: 'move' or 'damage'
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const details = useRef(null) // the title under the room
 
   // key is new after each save, so we read the room again
   useEffect(() => {
@@ -65,12 +70,18 @@ function RoomCom() {
   // Not there any more = another phone made the room smaller
   const section = sections.find((item) => item.id === (chosen ?? asked))
     ?? sections.find((item) => item.cartons > 0) ?? sections[0]
-  const lit = chosen === null && section.id === asked
+  const lit = chosen === null && section?.id === asked
+  const lots = section?.lots ?? [] // a new room has no section yet
+  const lot = lots.find((item) => item.id === lotId) ?? lots[0]
   const total = sections.reduce((sum, item) => sum + item.cartons, 0)
+  const weight = lots.reduce((sum, item) => sum + item.cartons * item.kg, 0)
 
-  const handleChoose = (index) => {
+  // We press a section, or the cartons of one product in it
+  const handleChoose = (index, newLot) => {
     setChosen(sections[index].id)
+    setLotId(newLot ?? null)
     setAction('')
+    details.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) // on a phone it can be under the screen
   }
 
   const handleAction = (name) => {
@@ -107,13 +118,17 @@ function RoomCom() {
       {state?.message && <p className="message" role="status">{state.message}</p>}
       {error && <p className="message error" role="alert">{error}</p>}
 
-      <RoomView sections={sections} chosen={sections.indexOf(section)} lit={lit} onChoose={handleChoose} />
+      <Suspense fallback={<LoadingCom />}>
+        <RoomView room={room} sections={sections} chosen={sections.indexOf(section)} mark={lot?.id} lit={lit} onChoose={handleChoose} />
+      </Suspense>
 
-      {/* key: the lines come in again when we choose another section */}
-      <div className="box" key={section.id}>
-        <div className="section-name">
-          <h2>Section {section.code}</h2>
-          {section.lots.length > 0 && !action && (
+      <div className="box" aria-live="polite">
+        <div className="section-name" ref={details}>
+          <div>
+            <h2>{section ? 'Section ' + section.code : 'No section yet'}</h2>
+            {lot && <p>{number(section.cartons)} cartons, {tons(weight, 1)} tons</p>}
+          </div>
+          {lot && !action && (
             <>
               <button className="button" onClick={() => handleAction('move')}><IconCom name="move" /> Move</button>
               <button className="button" onClick={() => handleAction('damage')}><IconCom name="damage" /> Damage</button>
@@ -126,38 +141,50 @@ function RoomCom() {
         {action === 'damage' && (
           <DamageForm section={section} onSaved={handleSaved} onRefused={() => refresh('')} onClose={() => setAction('')} />
         )}
-        {section.lots.length === 0 && (
-          <p className="box-empty">This section is empty. Cartons come here from a new import, or from another section.</p>
+        {!lot && (
+          <p className="box-empty">
+            {section
+              ? 'This section is empty. Cartons come here from a new import, or from another section.'
+              : 'Press Edit room, then add the sections where you want the pallets.'}
+          </p>
         )}
-        {section.lots.length > 0 && (
-          <table className="stock">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Cartons</th>
-                <th>Expiry</th>
-              </tr>
-            </thead>
-            <tbody>
-              {section.lots.map((lot) => (
-                <tr key={lot.id}>
-                  <td>
-                    {lot.product}
-                    <small>{lot.vessel}, {lot.kg} kg</small>
-                  </td>
-                  <td>{lot.cartons.toLocaleString('en')}</td>
-                  <td>
-                    {lot.expiry}
-                    {lot.days_left < 0 && <span className="expired">Expired</span>}
-                    {lot.days_left >= 0 && lot.days_left <= 90 && (
-                      <span className="near">{lot.days_left} days left</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+
+        {/* one line for each product, and the open one shows everything about it */}
+        {lots.map((item) => (
+          <div className="room-lot" key={section.id + '-' + item.id}>
+            <button aria-expanded={item === lot} onClick={() => setLotId(item.id)}>
+              <span>
+                {item.product}
+                <small>{item.vessel}, {item.kg} kg</small>
+              </span>
+              {item.days_left < 0 && <em className="expired">Expired</em>}
+              {item.days_left >= 0 && item.days_left <= 90 && <em>{item.days_left} days left</em>}
+              <b>{number(item.cartons)}<small>cartons</small></b>
+            </button>
+            {item === lot && (
+              <div className="room-lot-details">
+                <dl>
+                  <div><dt>Product</dt><dd>{item.product}</dd></div>
+                  <div><dt>Type</dt><dd>{item.group || 'Not written'}</dd></div>
+                  <div><dt>Cartons here</dt><dd>{number(item.cartons)}</dd></div>
+                  <div><dt>One carton</dt><dd>{item.kg} kg</dd></div>
+                  <div><dt>Weight here</dt><dd>{tons(item.cartons, item.kg)} tons</dd></div>
+                  <div><dt>Vessel</dt><dd>{item.vessel}</dd></div>
+                  <div><dt>Import #{item.shipment}</dt><dd>{types[item.type]} {item.reference}</dd></div>
+                  <div><dt>Arrived</dt><dd>{item.arrival}</dd></div>
+                  <div><dt>Produced</dt><dd>{item.production}</dd></div>
+                  <div><dt>Expires</dt><dd>{item.expiry}</dd></div>
+                </dl>
+                <h3>The same product of this import, in all the rooms</h3>
+                <dl>
+                  <div><dt>In the rooms</dt><dd>{number(item.in_rooms)}</dd></div>
+                  <div><dt>Reserved for customers</dt><dd>{number(item.in_rooms - item.to_sell)}</dd></div>
+                  <div><dt>Free to sell</dt><dd>{number(item.to_sell)}</dd></div>
+                </dl>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
 
       <TemperatureLog room={room.id} onSaved={() => refresh('')} />

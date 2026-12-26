@@ -67,9 +67,120 @@
   align-items: center;
   gap: 10px;
   margin-bottom: 14px;
+  scroll-margin-bottom: 270px; /* when we press the room, the page also shows what is under this title */
 }
 
-.section-name h2 {
+.section-name > :first-child {
   flex: 1 1 200px;
   margin: 0;
+}
+
+.section-name h2,
+.section-name p {
+  margin: 0;
+}
+
+/* one line for each product, and under it all its details */
+.room-lot {
+  border-top: 1px solid var(--line);
+  animation: come-up 0.5s ease-out backwards;
+}
+
+.room-lot button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 4px;
+  font-weight: 600;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 12px;
+}
+
+.room-lot span {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+}
+
+.room-lot small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.room-lot b {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: right;
+}
+
+/* black = near expiry, red = expired */
+.room-lot em {
+  padding: 2px 11px;
+  font-size: 14px;
+  font-style: normal;
+  white-space: nowrap;
+  color: white;
+  background: var(--ink);
+  border-radius: 14px;
+}
+
+.room-lot em.expired {
+  color: var(--expired);
+  background: var(--expired-bg);
+}
+
+/* the open product is blue, like its cartons in the room */
+.room-lot [aria-expanded='true'] {
+  padding: 8px 16px;
+  color: white;
+  background: var(--blue);
+  border-radius: 20px;
+}
+
+.room-lot [aria-expanded='true'] small {
+  color: white;
+}
+
+.room-lot-details {
+  padding: 18px 16px 20px;
+  animation: come-up 0.4s ease-out;
+}
+
+.room-lot dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px 20px;
+  margin: 0;
+}
+
+.room-lot dt {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.room-lot dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.room-lot h3 {
+  margin: 16px 0 10px;
+  padding-top: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 500px) {
+  .room-lot dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
