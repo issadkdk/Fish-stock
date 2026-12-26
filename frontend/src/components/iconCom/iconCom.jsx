@@ -26,6 +26,15 @@ const icons = {
   sort: 'M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5',
   pdf: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
+  turn: 'M5 12a7 7 0 1 1 2.5 5.4M5 7v5h5',
+  middle: 'M12 3v18M5 8h14v8H5z',
+  walk: 'M13 4.5v.01M10 21l2-6-3-3 1.5-5 3.5 2 3 1M12 15l3 2 1 4M8.5 9L7 12',
+  outside: 'M4 9l8-5 8 5v11H4zM9 20v-7h6v7',
+  minus: 'M5 12h14',
+  up: 'M12 19V6M6 12l6-6 6 6',
+  down: 'M12 5v13M6 12l6 6 6-6',
+  rooms3d: 'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9',
+  grow: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   download: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14',
 }
 

@@ -1,54 +1,29 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router'
-import RoomView from '../roomView/roomView'
+import LoadingCom from '../loadingCom/loadingCom'
+import RoomPlan from '../roomPlan/roomPlan'
 import './roomForm.css'
 
-const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
+const RoomView = lazy(() => import('../roomView/roomView')) // the 3D is big, so it comes only when we open a room
+const measures = ['x', 'y', 'width', 'length']
 
-// Cuts the room into 2 rows again. A section with cartons keeps its place and its name,
-// and the empty ones take the free letters: row 1 first, then row 2.
-// sections = what we see now, saved = the sections in the database
-function split(sections, saved, count) {
-  const full = sections.filter((section) => section.cartons > 0)
-  const used = full.map((section) => section.code.toUpperCase())
-  const free = letters.filter((letter) => !used.includes(letter))
-
-  return Array.from({ length: count }, (_, index) => {
-    const row = index < count / 2 ? 1 : 2
-    const col = (index % (count / 2)) + 1
-    const isHere = (section) => section.row === row && section.col === col
-    const stays = full.find(isHere)
-    if (stays) return stays
-
-    const code = free.shift()
-    // the same place and the same name as before = the same section
-    const same = saved.find((section) => isHere(section) && section.code === code)
-    return { id: same?.id ?? null, code, row, col, cartons: 0 }
-  })
-}
-
-// Add a room, or edit one: room = the room we edit, onClose = go back to it
+// Add a room, or edit one: room = the room we edit, onClose = go back to it.
+// First the real size of the room, then the sections: anywhere on the plan, and the 3D room follows
 function RoomForm({ room, onClose }) {
-  const saved = room?.sections ?? []
   const [name, setName] = useState(room?.name ?? '')
-  const [sections, setSections] = useState(() => (room ? saved : split([], [], 8)))
+  const [size, setSize] = useState({
+    width: room?.width ?? 12, length: room?.length ?? 20, height: room?.height ?? 5, door: room?.door ?? 4.8,
+  })
+  const [sections, setSections] = useState(room?.sections ?? [])
   const [chosen, setChosen] = useState(0)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const navigate = useNavigate()
+  const section = sections[chosen]
+  const isReady = size.width >= 3 && size.length >= 2 && size.height >= 2 && size.width <= 100 && size.length <= 100
 
-  // the farthest section that has cartons: the room can't be smaller than that
-  const last = sections.filter((section) => section.cartons > 0).sort((a, b) => b.col - a.col)[0]
-
-  const handleSize = (event) => {
-    setSections(split(sections, saved, Number(event.target.value)))
-    setChosen(0)
-  }
-
-  const handleRename = (event) => {
-    const code = event.target.value
-    setSections(sections.map((section, index) => (index === chosen ? { ...section, code } : section)))
-  }
+  const change = (news) =>
+    setSections(sections.map((item, index) => (index === chosen ? { ...item, ...news } : item)))
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -62,7 +37,8 @@ function RoomForm({ room, onClose }) {
         body: JSON.stringify({
           id: room?.id,
           name,
-          sections: sections.map(({ id, code, row, col }) => ({ id, code, row, col })),
+          ...size,
+          sections: sections.map(({ id, code, x, y, width, length }) => ({ id, code, x, y, width, length })),
         }),
       })
       const data = await response.json()
@@ -80,42 +56,65 @@ function RoomForm({ room, onClose }) {
     setSaving(false)
   }
 
+  // One field for a measure in meters. from = the object that has it, onNews = save the new number
+  const meters = (label, key, from, onNews, min, max, note) => (
+    <label className="field" key={key}>
+      {label}
+      <input type="number" min={min} max={max} step="0.01" inputMode="decimal" required
+        value={from[key]} onChange={(event) => onNews({ [key]: Number(event.target.value) })} />
+      {note && <small>{note}</small>}
+    </label>
+  )
+  const labels = { x: 'From left', y: 'From door', width: 'Width', length: 'Length' }
+
   return (
     <form className="page room-form" onSubmit={handleSubmit}>
       <header>
         <h1>{room ? `Edit ${room.name}` : 'Add room'}</h1>
       </header>
 
-      <RoomView sections={sections} chosen={chosen} onChoose={setChosen} />
-
-      <div className="box">
+      <div className="box room-size">
         <label className="field">
           Room name
           <input value={name} onChange={(event) => setName(event.target.value)}
             placeholder="Room 1" maxLength="50" required />
         </label>
+        {meters('Width, m', 'width', size, (news) => setSize({ ...size, ...news }), 3, 100, 'The wall of the door')}
+        {meters('Length, m', 'length', size, (news) => setSize({ ...size, ...news }), 2, 100, 'From the door to the end')}
+        {meters('Height, m', 'height', size, (news) => setSize({ ...size, ...news }), 2, 15, 'Pallets stop 0.5 m lower')}
+        {meters('Door, m', 'door', size, (news) => setSize({ ...size, ...news }), 0, 97.6, 'From the left corner')}
+      </div>
 
-        <label className="field">
-          <span className="room-form-count">Sections <b>{sections.length}</b></span>
-          <input type="range" min={last ? last.col * 2 : 2} max="26" step="2"
-            value={sections.length} onChange={handleSize} />
-          <small>
-            {last ? `Section ${last.code} has cartons, so the room can't be smaller than ${last.col * 2}.` : 'Always 2 rows.'}
-          </small>
-        </label>
-
-        <label className="field">
-          Name of the chosen section
-          <input value={sections[chosen].code} onChange={handleRename} maxLength="30" required />
-          <small>Press a section in the room to choose it.</small>
-        </label>
-
-        {error && <p className="message error" role="alert">{error}</p>}
-
-        <div className="form-buttons">
-          <button className="button blue" disabled={saving}>{saving ? 'Saving...' : 'Save room'}</button>
-          {room && <button type="button" className="button" onClick={onClose}>Cancel</button>}
+      {isReady && (
+        <div className="room-draw">
+          <div className="box room-plan">
+            <RoomPlan room={size} sections={sections} chosen={chosen} onChoose={setChosen} onChange={setSections} />
+          </div>
+          <div className="box">
+            {!section && <p className="box-empty">Press Add section, then move it with your finger to its place. Leave an aisle of 2.5 to 3 m for the forklift.</p>}
+            {section && (
+              <>
+                <div className="room-measures">
+                  <label className="field">
+                    Section
+                    <input value={section.code} onChange={(event) => change({ code: event.target.value })} maxLength="30" required />
+                  </label>
+                  {measures.map((key) => meters(labels[key] + ', m', key, section, change, key === 'x' || key === 'y' ? 0 : 1, 100))}
+                </div>
+                {section.cartons > 0 && <p className="box-empty">It has {section.cartons.toLocaleString('en')} cartons. They move with it.</p>}
+              </>
+            )}
+          </div>
+          <Suspense fallback={<LoadingCom />}>
+            <RoomView room={size} sections={sections} chosen={chosen} onChoose={setChosen} />
+          </Suspense>
         </div>
+      )}
+
+      {error && <p className="message error" role="alert">{error}</p>}
+      <div className="form-buttons">
+        <button className="button blue" disabled={saving}>{saving ? 'Saving...' : 'Save room'}</button>
+        {room && <button type="button" className="button" onClick={onClose}>Cancel</button>}
       </div>
     </form>
   )

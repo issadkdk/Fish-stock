@@ -1,0 +1,100 @@
+.plan {
+  display: grid;
+  gap: 14px;
+}
+
+.plan-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plan svg:not([width]) {
+  width: 100%;
+  max-height: 62vh;
+  touch-action: pan-y; /* on a phone, the empty floor still scrolls the page */
+  user-select: none;
+}
+
+.plan-floor {
+  fill: white;
+  stroke: #14171c;
+}
+
+.plan-meter {
+  fill: none;
+  stroke: rgba(43, 108, 212, 0.16);
+  stroke-width: 0.03;
+}
+
+.plan-free {
+  fill: rgba(20, 23, 28, 0.08);
+}
+
+.plan-door {
+  fill: white;
+}
+
+.plan-entrance {
+  font-weight: 600;
+  text-anchor: middle;
+  fill: var(--ink);
+}
+
+.plan-section {
+  cursor: grab;
+}
+
+.plan-section.fixed {
+  cursor: pointer;
+}
+
+.plan-section rect {
+  fill: #dbe8fc;
+  stroke: var(--blue);
+  transition: fill 0.25s;
+}
+
+.plan-section.full rect {
+  fill: #9fc3f7;
+}
+
+.plan-section text {
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--ink);
+  pointer-events: none;
+}
+
+.plan-section.chosen rect {
+  fill: var(--blue);
+}
+
+.plan-section.chosen text {
+  fill: white;
+}
+
+.plan-section.wrong rect {
+  fill: var(--expired-bg);
+  stroke: var(--expired);
+}
+
+.plan-section.wrong text {
+  fill: var(--expired);
+}
+
+.plan-section:is(:focus, :focus-visible) {
+  outline: none; /* an outline is in meters here, so we use the line of the section */
+}
+
+.plan-section:focus-visible rect {
+  stroke: #14171c;
+}
+
+/* the corner we pull */
+.plan-section circle {
+  fill: white;
+  stroke: var(--blue);
+  cursor: nesw-resize;
+}
