@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router'
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
 import HomePage from './pages/HomePage'
@@ -17,7 +17,6 @@ import MovementsHistory from './components/movementsHistory/movementsHistory'
 import StockOnDate from './components/stockOnDate/stockOnDate'
 import StockCheck from './components/stockCheck/stockCheck'
 import SettingsCom from './components/settingsCom/settingsCom'
-import SoonCom from './components/soonCom/soonCom'
 
 const saleTabs = [
   { to: '/sale', text: 'New sale' },
@@ -54,7 +53,7 @@ function App() {
           <Route path="/history/date" element={<StockOnDate tabs={historyTabs} />} />
           <Route path="/history/check" element={<StockCheck tabs={historyTabs} />} />
           <Route path="/settings" element={<SettingsCom />} />
-          <Route path="*" element={<SoonCom />} />
+          <Route path="*" element={<Navigate to="/home" replace />} />
         </Route>
       </Routes>
     </BrowserRouter>

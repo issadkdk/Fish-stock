@@ -1,4 +1,14 @@
 <?php
+// Never show a PHP error to the browser: the message can leak the server path. Answer JSON instead.
+ini_set('display_errors', '0');
+set_exception_handler(function () {
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: application/json');
+        echo json_encode(['ok' => false, 'error' => 'Something went wrong. Try again.']);
+    }
+});
+
 require_once __DIR__ . '/db_settings.php';
 date_default_timezone_set('Africa/Accra');
 session_set_cookie_params([
