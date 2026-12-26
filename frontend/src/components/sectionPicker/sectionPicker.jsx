@@ -1,16 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import IconCom from '../iconCom/iconCom'
+import RoomPlan from '../roomPlan/roomPlan'
 import './sectionPicker.css'
 
 // Where the cartons go, or where they leave from: first the room, then the section.
 // places = [{ room: '1', section: '4', cartons: '600' }, ...]
 // total = the cartons that must be placed. Without it we choose one section only
 // from = the only rooms we can choose: [{ id: 1, name: 'Room 1', sections: [{ id: 4, code: 'A', cartons: 620 }] }]
-//        Without it we can choose any room, and we read them from the database
+//        Without it we can choose any room, and we read them from the database.
+//        Then we can also open the plan of the room, press a section, or add a new one where we want
 function SectionPicker({ places, onChange, total, from }) {
   const [names, setNames] = useState(null) // all the rooms: [{ id: 1, name: 'Room 1' }, ...]
-  const [sections, setSections] = useState({}) // the sections of each room we chose: { 1: [...], 2: [...] }
+  const [read, setRead] = useState({}) // the rooms we chose, with their size and sections: { 1: {...}, 2: {...} }
+  const [shown, setShown] = useState(null) // the place that has its plan open
+  const [added, setAdded] = useState(null) // the new section on the plan, before we save it
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const rooms = from ?? names
 
@@ -25,22 +30,101 @@ function SectionPicker({ places, onChange, total, from }) {
   const change = (index, news) =>
     onChange(places.map((place, item) => (item === index ? { ...place, ...news } : place)))
 
-  const handleRoom = (index, room) => {
-    change(index, { room, section: '' })
-    if (from || !room) return
+  // A new section takes a moment to save, and we can write in the form in that time.
+  // So after it we change the places of now, not the ones of before
+  const now = useRef(null)
+  useEffect(() => {
+    now.current = { places, change }
+  })
+
+  const readRoom = (room) => {
     setError('')
-    fetch('/api/get_rooms.php?id=' + room)
+    return fetch('/api/get_rooms.php?id=' + room)
       .then((response) => response.json())
-      .then((data) => (data.ok ? setSections((old) => ({ ...old, [room]: data.room.sections })) : setError(data.error)))
+      .then((data) => (data.ok ? setRead((old) => ({ ...old, [room]: data.room })) : setError(data.error)))
       .catch(() => setError('No connection. Choose the room again.'))
   }
 
+  const handleRoom = (index, room) => {
+    change(index, { room, section: '' })
+    setAdded(null)
+    if (!from && room) readRoom(room)
+  }
+
+  const handleShow = (index) => {
+    setAdded(null)
+    setShown(shown === index ? null : index)
+    if (shown !== index) readRoom(places[index].room) // maybe another line added a section
+  }
+
+  // The new section goes to the database now, so the cartons have a real place
+  const handleSave = async (index) => {
+    const { room } = places[index]
+    setError('')
+    setSaving(true)
+    try {
+      const response = await fetch('/api/create_section.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ room: Number(room), ...added }),
+      })
+      const data = await response.json()
+      if (data.ok) {
+        await readRoom(room)
+        if (now.current.places[index]?.room === room) now.current.change(index, { section: String(data.id) })
+        setAdded(null)
+      } else setError(data.error)
+    } catch {
+      setError('No connection. Try again.')
+    }
+    setSaving(false)
+  }
+
+  const handleRemove = (index) => {
+    setShown(null) // the open plan and its new section belong to a place, and the places move up now
+    setAdded(null)
+    onChange(places.filter((_, item) => item !== index))
+  }
+
   const sectionsOf = (room) =>
-    (from ? from.find((item) => String(item.id) === room)?.sections : sections[room]) ?? []
+    (from ? from.find((item) => String(item.id) === room)?.sections : read[room]?.sections) ?? []
 
   // only the cartons that have a section are placed
   const placed = places.reduce((sum, place) => sum + (place.section ? Number(place.cartons) : 0), 0)
   const left = Number(total) - placed
+
+  // The room from above: we press the section of the cartons, or we add a new one and move it to its place
+  const drawPlan = (place, index) => {
+    const room = read[place.room]
+    const all = added ? [...room.sections, added] : room.sections
+    return (
+      <>
+        <RoomPlan room={room} sections={all} onlyNew
+          chosen={added && !place.section ? all.length - 1 : all.findIndex((item) => String(item.id) === place.section)}
+          onChoose={(item) => change(index, { section: String(all[item]?.id ?? '') })}
+          onChange={(news) => {
+            setAdded(news.find((item) => !item.id) ?? null)
+            if (place.section) change(index, { section: '' }) // nothing is chosen until we save the new one
+          }} />
+        {added && (
+          <div className="picker-new">
+            <label className="field">
+              Name of the new section
+              <input value={added.code} maxLength="30" onChange={(event) => setAdded({ ...added, code: event.target.value })}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') return
+                  event.preventDefault() // Enter saves the section, not the import around it
+                  if (!saving) handleSave(index)
+                }} />
+            </label>
+            <button type="button" className="button blue" disabled={saving} onClick={() => handleSave(index)}>
+              {saving ? 'Saving...' : 'Save section'}
+            </button>
+          </div>
+        )}
+      </>
+    )
+  }
 
   const message = error && <p className="message error" role="alert">{error}</p>
   if (!rooms) return message || <p className="picker-note">Reading the rooms...</p>
@@ -82,10 +166,18 @@ function SectionPicker({ places, onChange, total, from }) {
           )}
 
           {places.length > 1 && (
-            <button type="button" className="round-button" aria-label="Remove this section"
-              onClick={() => onChange(places.filter((_, item) => item !== index))}>
+            <button type="button" className="round-button" aria-label="Remove this section" onClick={() => handleRemove(index)}>
               <IconCom name="close" />
             </button>
+          )}
+
+          {!from && read[place.room] && (
+            <div className="picker-plan">
+              <button type="button" className="button" aria-expanded={shown === index} onClick={() => handleShow(index)}>
+                <IconCom name="rooms" /> {shown === index ? 'Hide the room' : 'Show the room'}
+              </button>
+              {shown === index && drawPlan(place, index)}
+            </div>
           )}
         </div>
       ))}

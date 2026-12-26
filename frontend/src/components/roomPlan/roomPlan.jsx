@@ -97,18 +97,21 @@ function RoomPlan({ room, sections, chosen, onlyNew, onChoose, onChange }) {
     change({ x: round(sections[index].x + step[0]), y: round(sections[index].y + step[1]) }, index)
   }
 
-  // A new section has the size of the chosen one, and it goes to the first free place, from the end wall to the door
+  // A new section has the size of the chosen one, or it is smaller when there is no place for that.
+  // It goes to the first free place, from the end wall to the door
   const handleAdd = () => {
-    const width = Math.min(section?.width ?? 3.6, room.width)
-    const length = Math.min(section?.length ?? 5, room.length)
     const code = names.find((name) => !sections.some((item) => item.code.toUpperCase() === name))
-    for (let y = room.length - length; y >= -0.001; y -= 0.25) {
-      for (let x = 0; x <= room.width - width + 0.001; x += 0.25) {
-        const added = { id: null, code, x: round(x), y: round(Math.max(0, y)), width, length, cartons: 0 }
-        if (!problemOf(added, sections, room)) {
-          onChange([...sections, added])
-          onChoose(sections.length)
-          return
+    for (const part of [1, 0.75, 0.5, 0.25]) {
+      const width = round(between((section?.width ?? 3.6) * part, 1, room.width))
+      const length = round(between((section?.length ?? 5) * part, 1, room.length))
+      for (let y = room.length - length; y >= -0.001; y -= 0.25) {
+        for (let x = 0; x <= room.width - width + 0.001; x += 0.25) {
+          const added = { id: null, code, x: round(x), y: round(Math.max(0, y)), width, length, cartons: 0 }
+          if (!problemOf(added, sections, room)) {
+            onChange([...sections, added])
+            onChoose(sections.length)
+            return
+          }
         }
       }
     }
@@ -169,8 +172,9 @@ function RoomPlan({ room, sections, chosen, onlyNew, onChoose, onChange }) {
               transform={`translate(${item.x} ${room.length - item.y - item.length})`}
               onPointerDown={(event) => handleDown(event, index, false)} onKeyDown={(event) => handleKey(event, index)}>
               <rect width={item.width} height={item.length} rx={unit * 0.3} strokeWidth={unit * 0.15} />
-              <text x={item.width / 2} y={item.length / 2} fontSize={size} textLength={item.code.length > 3 ? item.width * 0.85 : undefined}
-                lengthAdjust="spacingAndGlyphs">{item.code}</text>
+              {/* a long name is squeezed, so it stays in its section. A letter is about half as wide as it is high */}
+              <text x={item.width / 2} y={item.length / 2} fontSize={size} lengthAdjust="spacingAndGlyphs"
+                textLength={item.code.length * size * 0.55 > item.width * 0.85 ? item.width * 0.85 : undefined}>{item.code}</text>
               {index === chosen && canMove(item) && (
                 <circle cx={item.width} cy="0" r={unit * 0.9} strokeWidth={unit * 0.25}
                   onPointerDown={(event) => handleDown(event, index, true)} />
@@ -181,7 +185,7 @@ function RoomPlan({ room, sections, chosen, onlyNew, onChoose, onChange }) {
       </svg>
 
       {isFull && (
-        <p className="message error" role="alert">There is no free place of this size. Make a section smaller, or make the room bigger.</p>
+        <p className="message error" role="alert">There is no free place in this room. Make a section smaller, or make the room bigger.</p>
       )}
       {!isFull && wrong >= 0 && (
         <p className="message error" role="alert">{`Section ${sections[wrong].code} ${problems[wrong]}.`}</p>
