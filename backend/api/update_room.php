@@ -32,7 +32,7 @@ foreach ($error ? [] : $sections as $index => $section) {
     $code = trim($section['code'] ?? '');
     [$x, $y, $wide, $long] = $measures($section, ['x', 'y', 'width', 'length']);
     if ($code === '' || mb_strlen($code) > 30) $error = 'Write a name for each section, up to 30 letters.';
-    elseif (in_array(mb_strtolower($code), $codes)) $error = "Two sections have the name $code.";
+    elseif (in_array(mb_strtolower($code), $codes, true)) $error = "Two sections have the name $code.";
     elseif ($wide < 1 || $long < 1) $error = "Section $code is too small. It is 1 m or more on each side.";
     elseif ($x < 0 || $y < 0 || $x + $wide > $width + 0.001 || $y + $long > $length + 0.001) $error = "Section $code goes out of the room.";
     elseif ($y < 1.5 && $x < $door + 2.4 - 0.001 && $x + $wide > $door + 0.001) $error = "Section $code blocks the door. Leave 1.5 m free in front of it.";
