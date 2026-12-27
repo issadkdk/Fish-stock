@@ -2,35 +2,55 @@
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
-// 1. Every lot that the company still has to sell, in the order it was entered.
-//    The reserved cartons are in the rooms too, but they are the stock of the customer
-$lots = db()->query(
-    "SELECT v.name AS vessel, p.code AS product, COALESCE(NULLIF(p.species, ''), p.code) AS product_group, l.carton_kg, l.cartons_left
+// 1. The day we ask about: /api/get_stock_pdf.php?date=2026-12-25. No date = today
+$date = $_GET['date'] ?? date('Y-m-d');
+$isDate = preg_match('/^(20\d\d)-(\d\d)-(\d\d)$/', $date, $part) && checkdate($part[2], $part[3], $part[1]);
+
+if (!$isDate || $date > date('Y-m-d')) {
+    http_response_code(400);
+    echo json_encode(['ok' => false, 'error' => 'Choose a day, today or before.']);
+    exit;
+}
+
+// 2. Every lot that the company still had to sell at the end of that day, in the order it was entered.
+//    We count like get_stock.php. The reserved cartons are in the rooms too, but they are the stock of the customer
+$stmt = db()->prepare(
+    "SELECT v.name AS vessel, p.code AS product, COALESCE(NULLIF(p.species, ''), p.code) AS product_group, l.carton_kg,
+            l.cartons_received + COALESCE((
+                SELECT SUM(IF(m.to_section_id IS NULL, -m.cartons, m.cartons)) FROM stock_movements m
+                WHERE m.lot_id = l.id AND m.type IN ('count_fix', 'damage') AND m.movement_date <= ?
+            ), 0) - COALESCE((
+                SELECT SUM(si.cartons) FROM sale_items si JOIN sales s ON s.id = si.sale_id
+                WHERE si.lot_id = l.id AND s.sale_date <= ?
+            ), 0) AS to_sell
      FROM stock_lots l
      JOIN products p ON p.id = l.product_id
-     JOIN shipments s ON s.id = l.shipment_id
-     JOIN vessels v ON v.id = s.vessel_id
-     WHERE l.cartons_left > 0
+     JOIN shipments sh ON sh.id = l.shipment_id
+     JOIN vessels v ON v.id = sh.vessel_id
+     WHERE sh.arrival_date <= ?
+     HAVING to_sell <> 0
      ORDER BY l.id"
-)->fetchAll();
+);
+$stmt->execute([$date, $date, $date]);
+$lots = $stmt->fetchAll();
 $company = db()->query('SELECT name FROM company')->fetch();
 
-// 2. The lines with the same group and the same carton kg go together. The groups keep the order they were entered
+// 3. The lines with the same group and the same carton kg go together. The groups keep the order they were entered
 $groups = [];
 foreach ($lots as $lot) $groups[mb_strtolower($lot['product_group']) . ' ' . $lot['carton_kg']][] = $lot;
 
-// 3. How we write a text (nobody can put HTML in the page), and tons with 2 decimals
+// 4. How we write a text (nobody can put HTML in the page), and tons with 2 decimals
 $text = fn ($value) => htmlspecialchars($value ?? '');
 $tons = fn ($kg) => number_format($kg / 1000, 2, '.', '');
 
-// 4. The lines of the table. Each line draws its own part of the grey box of its group, because one tall cell
+// 5. The lines of the table. Each line draws its own part of the grey box of its group, because one tall cell
 //    breaks when the group goes over 2 pages. The total is in the middle of the box
 $rows = '';
 $cartons = 0;
 $kg = 0;
 foreach ($groups as $lines) {
     $count = count($lines);
-    $total = array_sum(array_column($lines, 'cartons_left'));
+    $total = array_sum(array_column($lines, 'to_sell'));
     $cartons += $total;
     $kg += $total * $lines[0]['carton_kg'];
 
@@ -48,9 +68,9 @@ foreach ($groups as $lines) {
             <td>{$text($lot['vessel'])}</td>
             <td>{$text($lot['product'])}</td>
             <td>$weight</td>
-            <td>{$lot['cartons_left']}</td>
+            <td>{$lot['to_sell']}</td>
             <td class=\"box\">$box</td>
-            <td>{$tons($lot['cartons_left'] * $weight)}</td>
+            <td>{$tons($lot['to_sell'] * $weight)}</td>
         </tr>";
     }
 }
@@ -58,8 +78,8 @@ $rows .= $lots
     ? "<tr class=\"grey\"><td></td><td>TOTAL</td><td></td><td>$cartons</td><td class=\"dark\"></td><td>{$tons($kg)}</td></tr>"
     : '<tr><td colspan="6">The stock is empty.</td></tr>';
 
-// 5. The page, like the paper sheet of the company. The titles come again on each page
-$today = date('j-M-y');
+// 6. The page, like the paper sheet of the company. The titles come again on each page
+$day = date('j-M-y', strtotime($date));
 $html = <<<HTML
 <!DOCTYPE html>
 <html lang="en">
@@ -91,7 +111,7 @@ $html = <<<HTML
         <thead>
             <tr class="title">
                 <td class="name" colspan="3">Opening Stock of {$text($company['name'])} as on</td>
-                <td class="date" colspan="2">$today</td>
+                <td class="date" colspan="2">$day</td>
                 <td></td>
             </tr>
             <tr class="thin"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -110,8 +130,8 @@ $html = <<<HTML
 </html>
 HTML;
 
-// 6. Make the PDF now and send it to the browser. It is never saved as a file
+// 7. Make the PDF now and send it to the browser. It is never saved as a file
 $pdf = new Dompdf\Dompdf(['isRemoteEnabled' => false, 'defaultPaperSize' => 'a4']);
 $pdf->loadHtml($html);
 $pdf->render();
-$pdf->stream('stock-' . date('Y-m-d') . '.pdf', ['Attachment' => false]);
+$pdf->stream("stock-$date.pdf", ['Attachment' => false]);
