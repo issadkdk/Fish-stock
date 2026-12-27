@@ -62,15 +62,17 @@ function RoomPlan({ room, sections, chosen, onlyNew, onChoose, onChange }) {
 
   const handleDown = (event, index, isCorner) => {
     event.stopPropagation()
+    if (!canMove(sections[index])) return // the finger may only scroll the page here, so we wait for the click
     onChoose(index)
-    if (!canMove(sections[index])) return
     svg.current.setPointerCapture(event.pointerId)
-    drag.current = { index, isCorner, from: pointOf(event), start: sections[index] }
+    drag.current = { index, isCorner, from: pointOf(event), start: sections[index], down: event, moved: false }
   }
 
   const handleMove = (event) => {
     if (!drag.current) return
-    const { index, isCorner, from, start } = drag.current
+    const { index, isCorner, from, start, down, moved } = drag.current
+    if (!moved && Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < 6) return // only a press, a finger is never still
+    drag.current.moved = true
     const now = pointOf(event)
     const others = sections.filter((_, place) => place !== index)
     const linesX = [0, room.width, ...others.flatMap((item) => [item.x, item.x + item.width])]
@@ -85,15 +87,18 @@ function RoomPlan({ room, sections, chosen, onlyNew, onChoose, onChange }) {
     // Both sides can stick: the left one, or the right one
     const x = stick(start.x + now.x - from.x, [...linesX, ...linesX.map((line) => line - start.width)])
     const y = stick(start.y + now.y - from.y, [...linesY, ...linesY.map((line) => line - start.length)])
-    change({ x: between(x, 0, room.width - start.width), y: between(y, 0, room.length - start.length) }, index)
+    change({ x: round(between(x, 0, room.width - start.width)), y: round(between(y, 0, room.length - start.length)) }, index)
   }
 
   const handleKey = (event, index) => {
     const steps = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }
     const step = steps[event.key]
-    if (event.key === 'Enter' || event.key === ' ') onChoose(index)
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault() // Space scrolls the page
+      onChoose(index)
+    }
     if (!step || !canMove(sections[index])) return
-    event.preventDefault() // the page must not scroll
+    event.preventDefault() // the arrows too
     change({ x: round(sections[index].x + step[0]), y: round(sections[index].y + step[1]) }, index)
   }
 
@@ -170,7 +175,8 @@ function RoomPlan({ room, sections, chosen, onlyNew, onChoose, onChange }) {
               className={'plan-section' + (index === chosen ? ' chosen' : '') + (item.cartons > 0 ? ' full' : '')
                 + (problems[index] ? ' wrong' : '') + (canMove(item) ? '' : ' fixed')}
               transform={`translate(${item.x} ${room.length - item.y - item.length})`}
-              onPointerDown={(event) => handleDown(event, index, false)} onKeyDown={(event) => handleKey(event, index)}>
+              onPointerDown={(event) => handleDown(event, index, false)} onClick={() => onChoose(index)}
+              onKeyDown={(event) => handleKey(event, index)}>
               <rect width={item.width} height={item.length} rx={unit * 0.3} strokeWidth={unit * 0.15} />
               {/* a long name is squeezed, so it stays in its section. A letter is about half as wide as it is high */}
               <text x={item.width / 2} y={item.length / 2} fontSize={size} lengthAdjust="spacingAndGlyphs"
