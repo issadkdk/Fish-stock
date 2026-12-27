@@ -8,7 +8,9 @@ import RoomForm from '../roomForm/roomForm'
 import TemperatureLog from '../temperatureLog/temperatureLog'
 import './roomCom.css'
 
-const RoomView = lazy(() => import('../roomView/roomView')) // the 3D is big, so it comes only when we open a room
+// The 3D is big, so it comes only when we open a room. When it can't come, only the 3D is missing and not the page
+const NoView = () => <p className="message warning">The 3D room did not load. Everything else on this page works. Check the connection, and reload the page to see it.</p>
+const RoomView = lazy(() => import('../roomView/roomView').catch(() => ({ default: NoView })))
 const types = { vessel: 'Vessel', container: 'Container', opening: 'Opening stock' }
 const number = (value) => value.toLocaleString('en')
 const tons = (cartons, kg) => ((cartons * kg) / 1000).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

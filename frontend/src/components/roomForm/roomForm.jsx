@@ -4,7 +4,9 @@ import LoadingCom from '../loadingCom/loadingCom'
 import RoomPlan from '../roomPlan/roomPlan'
 import './roomForm.css'
 
-const RoomView = lazy(() => import('../roomView/roomView')) // the 3D is big, so it comes only when we open a room
+// The 3D is big, so it comes only when we open a room. When it can't come, only the 3D is missing and not the page
+const NoView = () => <p className="message warning">The 3D room did not load. Everything else on this page works. Check the connection, and reload the page to see it.</p>
+const RoomView = lazy(() => import('../roomView/roomView').catch(() => ({ default: NoView })))
 const measures = ['x', 'y', 'width', 'length']
 
 // Add a room, or edit one: room = the room we edit, onClose = go back to it.
