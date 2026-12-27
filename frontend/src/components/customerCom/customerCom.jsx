@@ -62,6 +62,7 @@ function CustomerCom() {
           <h1>{customer.name}</h1>
           <p>{customer.phone ?? 'No phone'}</p>
         </div>
+        <a className="button" href={'/api/get_customer_pdf.php?id=' + customer.id} target="_blank"><IconCom name="pdf" /> PDF</a>
       </header>
 
       {message && <p className="message" role="status">{message}</p>}
