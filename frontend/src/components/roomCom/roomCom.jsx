@@ -94,6 +94,15 @@ function RoomCom() {
   // The same address again = a new key, so the room is read again
   const refresh = (message) => navigate(pathname + search, { replace: true, state: { message } })
 
+  // The form starts with the room of now: a move or another phone may have added a section
+  const handleEdit = () => {
+    setError('')
+    setAction('')
+    setRoom(null)
+    setEditing(true)
+    refresh('')
+  }
+
   const handleSaved = (message) => {
     setAction('')
     refresh(message)
@@ -114,7 +123,7 @@ function RoomCom() {
           <IconCom name="archive" /> {saving ? 'Saving...' : 'Archive'}
         </button>
         <Link className="button" to={'/rooms/count?room=' + room.id}><IconCom name="count" /> Count</Link>
-        <button className="button blue" onClick={() => setEditing(true)}><IconCom name="edit" /> Edit room</button>
+        <button className="button blue" onClick={handleEdit}><IconCom name="edit" /> Edit room</button>
       </header>
 
       {state?.message && <p className="message" role="status">{state.message}</p>}

@@ -39,6 +39,7 @@ function RoomForm({ room, onClose }) {
     width: room?.width ?? 12, length: room?.length ?? 20, height: room?.height ?? 5, door: room?.door ?? 4.8,
   })
   const [sections, setSections] = useState(room?.sections ?? [])
+  const [known] = useState(room?.sections.map((item) => item.id)) // the sections this form showed at the start, update_room.php checks them
   const [chosen, setChosen] = useState(0)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -60,6 +61,7 @@ function RoomForm({ room, onClose }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: room?.id,
+          known,
           name,
           ...size,
           sections: sections.map(({ id, code, x, y, width, length }) => ({ id, code, x, y, width, length })),

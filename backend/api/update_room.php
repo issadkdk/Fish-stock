@@ -8,7 +8,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// 2. Read what React sent: { id, name, width, length, height, door, sections: [{ id or null, code, x, y, width, length }] }
+// 2. Read what React sent: { id, name, width, length, height, door, sections: [{ id or null, code, x, y, width, length }],
+//    known: [4, 5] = the ids of the sections that were in the room when the form was opened }
 $data = json_decode(file_get_contents('php://input'), true);
 $id = (int) ($data['id'] ?? 0);
 $name = trim($data['name'] ?? '');
@@ -66,11 +67,12 @@ try {
     $stmt->execute([$id]);
     $before = array_column($stmt->fetchAll(), null, 'id'); // the key of each section is its id
 
-    // 5. The sections that stay must still be there. They can move with their cartons
+    // 5. The sections that stay must still be there. They can move with their cartons.
+    //    And no new one that the form never showed: another phone or an import added it, and step 6 would take it out
     $stay = array_filter($sections, fn ($section) => $section['id'] ?? null);
-    foreach ($stay as $section) {
-        if (!isset($before[$section['id']])) throw new Exception('The sections of this room changed. Open the room again.');
-    }
+    $gone = array_diff_key(array_column($stay, null, 'id'), $before);
+    $new = array_diff_key($before, array_flip($data['known'] ?? []));
+    if ($gone || $new) throw new Exception('The sections of this room changed. Open the room again.');
 
     // 6. Archive the sections that are gone, only the empty ones
     $cartons = $pdo->prepare('SELECT SUM(cartons) FROM lot_locations WHERE section_id = ? FOR UPDATE');
