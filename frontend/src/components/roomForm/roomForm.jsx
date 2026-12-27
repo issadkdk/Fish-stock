@@ -9,6 +9,28 @@ const NoView = () => <p className="message warning">The 3D room did not load. Ev
 const RoomView = lazy(() => import('../roomView/roomView').catch(() => ({ default: NoView })))
 const measures = ['x', 'y', 'width', 'length']
 
+// One field for a measure in meters. It keeps our letters while we write: "3." is not a number yet, and an empty field is not 0.
+// When the finger moves the section on the plan, the field shows the new number
+function MeterField({ label, note, min, max, value, onNumber }) {
+  const [typed, setTyped] = useState(null) // { text: '3.', number: 3 }
+
+  const handleChange = (event) => {
+    const text = event.target.value
+    const number = text ? Number(text) : value
+    setTyped({ text, number })
+    onNumber(number)
+  }
+
+  return (
+    <label className="field">
+      {label}
+      <input type="number" min={min} max={max} step="0.01" inputMode="decimal" required
+        value={typed?.number === value ? typed.text : value} onChange={handleChange} onBlur={() => setTyped(null)} />
+      {note && <small>{note}</small>}
+    </label>
+  )
+}
+
 // Add a room, or edit one: room = the room we edit, onClose = go back to it.
 // First the real size of the room, then the sections: anywhere on the plan, and the 3D room follows
 function RoomForm({ room, onClose }) {
@@ -58,14 +80,9 @@ function RoomForm({ room, onClose }) {
     setSaving(false)
   }
 
-  // One field for a measure in meters. from = the object that has it, onNews = save the new number
+  // from = the object that has this measure, onNews = save the new number
   const meters = (label, key, from, onNews, min, max, note) => (
-    <label className="field" key={key}>
-      {label}
-      <input type="number" min={min} max={max} step="0.01" inputMode="decimal" required
-        value={from[key]} onChange={(event) => onNews({ [key]: Number(event.target.value) })} />
-      {note && <small>{note}</small>}
-    </label>
+    <MeterField key={key} label={label} note={note} min={min} max={max} value={from[key]} onNumber={(number) => onNews({ [key]: number })} />
   )
   const labels = { x: 'From left', y: 'From door', width: 'Width', length: 'Length' }
 
