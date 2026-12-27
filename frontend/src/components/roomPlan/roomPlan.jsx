@@ -9,6 +9,8 @@ const between = (value, min, max) => Math.min(Math.max(value, min), Math.max(min
 const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 const names = [...letters, ...letters.flatMap((one) => letters.map((two) => one + two))] // A, B ... Z, AA, AB ...
 
+const nameOf = (section) => section.code.trim().toUpperCase() // a and A are the same name
+
 // Do two rectangles touch each other? Side by side is fine
 const isOn = (a, b) =>
   a.x < b.x + b.width - 0.001 && a.x + a.width > b.x + 0.001 && a.y < b.y + b.length - 0.001 && a.y + a.length > b.y + 0.001
@@ -21,7 +23,8 @@ function problemOf(section, sections, room) {
   }
   if (isOn(section, { x: room.door, y: 0, width: DOOR, length: FREE })) return 'blocks the door'
   const other = sections.find((item) => item !== section && isOn(section, item))
-  return other && 'is on section ' + other.code
+  if (other) return 'is on section ' + other.code
+  if (sections.some((item) => item !== section && nameOf(item) === nameOf(section))) return 'has the same name as another one'
 }
 
 // The room from above, in meters. The wall of the door is at the bottom, like on a paper plan.
@@ -105,7 +108,7 @@ function RoomPlan({ room, sections, chosen, onlyNew, onChoose, onChange }) {
   // A new section has the size of the chosen one, or it is smaller when there is no place for that.
   // It goes to the first free place, from the end wall to the door
   const handleAdd = () => {
-    const code = names.find((name) => !sections.some((item) => item.code.toUpperCase() === name))
+    const code = names.find((name) => !sections.some((item) => nameOf(item) === name))
     for (const part of [1, 0.75, 0.5, 0.25]) {
       const width = round(between((section?.width ?? 3.6) * part, 1, room.width))
       const length = round(between((section?.length ?? 5) * part, 1, room.length))
@@ -130,6 +133,7 @@ function RoomPlan({ room, sections, chosen, onlyNew, onChoose, onChange }) {
 
   const problems = sections.map((item) => problemOf(item, sections, room))
   const wrong = problems.findIndex(Boolean)
+  const isDoorOut = room.door < 0 || room.door + DOOR > room.width + 0.001
   const unit = Math.max(room.width, room.length) / 40 // the words and the lines keep the same size in a big room
 
   return (
@@ -193,8 +197,10 @@ function RoomPlan({ room, sections, chosen, onlyNew, onChoose, onChange }) {
       {isFull && (
         <p className="message error" role="alert">There is no free place in this room. Make a section smaller, or make the room bigger.</p>
       )}
-      {!isFull && wrong >= 0 && (
-        <p className="message error" role="alert">{`Section ${sections[wrong].code} ${problems[wrong]}.`}</p>
+      {!isFull && (isDoorOut || wrong >= 0) && (
+        <p className="message error" role="alert">
+          {isDoorOut ? 'The door goes out of its wall. A door is 2.4 m wide.' : `Section ${sections[wrong].code} ${problems[wrong]}.`}
+        </p>
       )}
     </div>
   )
