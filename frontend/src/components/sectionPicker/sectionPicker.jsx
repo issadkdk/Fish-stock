@@ -31,23 +31,29 @@ function SectionPicker({ places, onChange, total, from }) {
     onChange(places.map((place, item) => (item === index ? { ...place, ...news } : place)))
 
   // A new section takes a moment to save, and we can write in the form in that time.
-  // So after it we change the places of now, not the ones of before
+  // So after it we change the places of now, not the ones of before. null = the line is gone
   const now = useRef(null)
   useEffect(() => {
     now.current = { places, change }
+    return () => { now.current = null }
   })
 
+  // It gives back the sections of the room, or nothing
   const readRoom = (room) => {
     setError('')
     return fetch('/api/get_rooms.php?id=' + room)
       .then((response) => response.json())
-      .then((data) => (data.ok ? setRead((old) => ({ ...old, [room]: data.room })) : setError(data.error)))
+      .then((data) => {
+        if (!data.ok) return setError(data.error)
+        setRead((old) => ({ ...old, [room]: data.room }))
+        return data.room.sections
+      })
       .catch(() => setError('No connection. Choose the room again.'))
   }
 
   const handleRoom = (index, room) => {
     change(index, { room, section: '' })
-    setAdded(null)
+    if (shown === index) setAdded(null)
     if (!from && room) readRoom(room)
   }
 
@@ -69,9 +75,12 @@ function SectionPicker({ places, onChange, total, from }) {
         body: JSON.stringify({ room: Number(room), ...added }),
       })
       const data = await response.json()
-      if (data.ok) {
-        await readRoom(room)
-        if (now.current.places[index]?.room === room) now.current.change(index, { section: String(data.id) })
+      const sections = await readRoom(room)
+      // Refused, but the same section is there: we saved it before, and only the answer was lost on the way
+      const saved = data.ok ? data : sections?.find((item) => item.code === added.code.trim()
+        && ['x', 'y', 'width', 'length'].every((key) => item[key] === added[key]))
+      if (saved) {
+        if (now.current?.places[index]?.room === room) now.current.change(index, { section: String(saved.id) })
         setAdded(null)
       } else setError(data.error)
     } catch {
