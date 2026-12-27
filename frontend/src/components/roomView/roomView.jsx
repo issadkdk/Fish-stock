@@ -402,6 +402,7 @@ function startScene(canvas, onMove) {
     const x = room.door + DOOR / 2 - room.width / 2
     const z = room.length / 2
     walking = true
+    steps = { front: 0, side: 0 } // a key we held when we went outside
     canvas.style.touchAction = 'none' // inside, the finger only looks around
     fly(new THREE.Vector3(x, EYES, z + 2.5), new THREE.Vector3(x, 1.4, z - 6), () => {
       fly(new THREE.Vector3(x, EYES, z - 0.9), new THREE.Vector3(x, 1.4, z - 6))
@@ -490,7 +491,7 @@ function startScene(canvas, onMove) {
       camera.position.lerpVectors(flight.from, flight.position, soft)
       controls.target.lerpVectors(flight.look, flight.target, soft)
       camera.lookAt(controls.target)
-      more = t < 1
+      more = t < 1 || walking // maybe a walk button is pressed already
       if (t === 1) {
         const { after } = flight
         flight = null
@@ -759,6 +760,18 @@ function RoomView({ room, sections, chosen, mark, lit, onChoose }) {
     return () => clearTimeout(wait)
   }, [lit]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Inside, the wheel walks and the page must not scroll. onWheel of React can't stop the page
+  useEffect(() => {
+    if (!walking) return
+    const box = canvas.current.parentElement // also over the names and the small map
+    const handleWheel = (event) => {
+      event.preventDefault()
+      scene.current.zoom(event.deltaY < 0 ? 1 : -1)
+    }
+    box.addEventListener('wheel', handleWheel, { passive: false })
+    return () => box.removeEventListener('wheel', handleWheel)
+  }, [walking])
+
   const choose = (index, newLot) => {
     onChoose(index, newLot)
     scene.current?.near(index)
@@ -794,11 +807,18 @@ function RoomView({ room, sections, chosen, mark, lit, onChoose }) {
     if (found && !walking) scene.current.near(found.index)
   }
 
+  // For the whole box and not only the picture: after Go inside, the button still has the keyboard
   const handleKey = (event, way) => {
+    if (event.key === 'Escape') setBig(false)
     const keys = { ArrowUp: { front: way }, ArrowDown: { front: -way }, ArrowLeft: { side: -way }, ArrowRight: { side: way } }
     if (!walking || !keys[event.key]) return
     event.preventDefault() // the page must not scroll
     scene.current.hold(keys[event.key])
+  }
+
+  // We went to another window or field with the key still down, so we never hear that it went up
+  const handleBlur = (event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) scene.current?.hold({ front: 0, side: 0 })
   }
 
   if (broken) return <p className="message warning">This browser can't show the 3D room. Everything about it is under this line.</p>
@@ -807,12 +827,10 @@ function RoomView({ room, sections, chosen, mark, lit, onChoose }) {
 
   return (
     <div className={'room3d' + (big ? ' big' : '') + (walking ? ' walking' : '')}
-      onKeyDown={(event) => event.key === 'Escape' && setBig(false)}>
+      onKeyDown={(event) => handleKey(event, 1)} onKeyUp={(event) => handleKey(event, 0)} onBlur={handleBlur}>
       <canvas key={lost} ref={canvas} tabIndex="0" role="img"
         aria-label="The room in 3D. Drag to turn it, press a section to see what is inside."
-        onPointerDown={handleDown} onPointerMove={handleMove} onPointerUp={handleUp} onPointerCancel={() => { finger.current = null }}
-        onWheel={(event) => walking && scene.current.zoom(event.deltaY < 0 ? 1 : -1)}
-        onKeyDown={(event) => handleKey(event, 1)} onKeyUp={(event) => handleKey(event, 0)} />
+        onPointerDown={handleDown} onPointerMove={handleMove} onPointerUp={handleUp} onPointerCancel={() => { finger.current = null }} />
 
       {!walking && (
         <span className="room3d-sign" ref={(name) => { names.current[0] = name }}
