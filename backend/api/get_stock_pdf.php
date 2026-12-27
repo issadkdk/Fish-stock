@@ -2,16 +2,15 @@
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
-// 1. Every lot that has cartons in the rooms, in the order it was entered.
-//    A lot that is sold out but still waiting for its customer is in the rooms too
+// 1. Every lot that the company still has to sell, in the order it was entered.
+//    The reserved cartons are in the rooms too, but they are the stock of the customer
 $lots = db()->query(
-    "SELECT v.name AS vessel, p.code AS product, COALESCE(NULLIF(p.species, ''), p.code) AS product_group, l.carton_kg,
-            (SELECT SUM(ll.cartons) FROM lot_locations ll WHERE ll.lot_id = l.id) AS in_rooms
+    "SELECT v.name AS vessel, p.code AS product, COALESCE(NULLIF(p.species, ''), p.code) AS product_group, l.carton_kg, l.cartons_left
      FROM stock_lots l
      JOIN products p ON p.id = l.product_id
      JOIN shipments s ON s.id = l.shipment_id
      JOIN vessels v ON v.id = s.vessel_id
-     HAVING in_rooms > 0
+     WHERE l.cartons_left > 0
      ORDER BY l.id"
 )->fetchAll();
 $company = db()->query('SELECT name FROM company')->fetch();
@@ -31,7 +30,7 @@ $cartons = 0;
 $kg = 0;
 foreach ($groups as $lines) {
     $count = count($lines);
-    $total = array_sum(array_column($lines, 'in_rooms'));
+    $total = array_sum(array_column($lines, 'cartons_left'));
     $cartons += $total;
     $kg += $total * $lines[0]['carton_kg'];
 
@@ -49,9 +48,9 @@ foreach ($groups as $lines) {
             <td>{$text($lot['vessel'])}</td>
             <td>{$text($lot['product'])}</td>
             <td>$weight</td>
-            <td>{$lot['in_rooms']}</td>
+            <td>{$lot['cartons_left']}</td>
             <td class=\"box\">$box</td>
-            <td>{$tons($lot['in_rooms'] * $weight)}</td>
+            <td>{$tons($lot['cartons_left'] * $weight)}</td>
         </tr>";
     }
 }
