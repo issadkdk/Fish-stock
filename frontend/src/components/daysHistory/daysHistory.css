@@ -1,0 +1,88 @@
+.days-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.days-find .field {
+  flex: 1 1 200px;
+}
+
+/* the date | its 5 numbers | its 2 PDFs */
+.box-list .day-line {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) auto;
+  gap: 12px 20px;
+  padding: 16px 0;
+}
+
+.box-list .day-line:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.box-list .day-line:last-child {
+  padding-bottom: 0;
+}
+
+.day-line h2 {
+  margin: 0;
+}
+
+.day-line small {
+  font-weight: 400;
+}
+
+.day-line dl {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  margin: 0;
+}
+
+.day-line dt {
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+
+.day-line dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-line div:last-child dd {
+  color: var(--blue);
+}
+
+.day-pdfs {
+  display: flex;
+  gap: 8px;
+}
+
+.day-pdfs .button {
+  flex: 1;
+  padding: 0 14px;
+  border: 1px solid var(--blue-light);
+}
+
+/* no room for one line: the date, the numbers and the PDFs go one under the other */
+@media (max-width: 1200px) {
+  .box-list .day-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .day-pdfs {
+    max-width: 340px;
+  }
+}
+
+@media (max-width: 620px) {
+  .day-line dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

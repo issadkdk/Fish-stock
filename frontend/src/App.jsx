@@ -17,6 +17,7 @@ import ShipmentsHistory from './components/shipmentsHistory/shipmentsHistory'
 import SalesHistory from './components/salesHistory/salesHistory'
 import MovementsHistory from './components/movementsHistory/movementsHistory'
 import StockOnDate from './components/stockOnDate/stockOnDate'
+import DaysHistory from './components/daysHistory/daysHistory'
 import StockCheck from './components/stockCheck/stockCheck'
 import SettingsCom from './components/settingsCom/settingsCom'
 
@@ -30,6 +31,7 @@ const historyTabs = [
   { to: '/history/sales', text: 'Sales' },
   { to: '/history/changes', text: 'Changes' },
   { to: '/history/date', text: 'Stock on a date' },
+  { to: '/history/days', text: 'Days' },
   { to: '/history/check', text: 'Check' },
 ]
 
@@ -56,6 +58,7 @@ function App() {
           <Route path="/history/sales" element={<SalesHistory tabs={historyTabs} />} />
           <Route path="/history/changes" element={<MovementsHistory tabs={historyTabs} />} />
           <Route path="/history/date" element={<StockOnDate tabs={historyTabs} />} />
+          <Route path="/history/days" element={<DaysHistory tabs={historyTabs} />} />
           <Route path="/history/check" element={<StockCheck tabs={historyTabs} />} />
           <Route path="/settings" element={<SettingsCom />} />
           <Route path="*" element={<Navigate to="/home" replace />} />
