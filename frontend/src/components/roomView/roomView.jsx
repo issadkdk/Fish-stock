@@ -599,6 +599,7 @@ function startScene(canvas, onMove) {
       showChosen()
     },
     near(index) {
+      if (!sections[index]) return // pressed before the first picture
       if (walking) goBeside(sections[index])
       else if (sections[index].cartons > 0) goNear(sections[index])
     },
