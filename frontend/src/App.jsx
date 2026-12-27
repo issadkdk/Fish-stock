@@ -9,6 +9,8 @@ import ArchivedRooms from './components/archivedRooms/archivedRooms'
 import ImportForm from './components/importForm/importForm'
 import SaleForm from './components/saleForm/saleForm'
 import ReservedList from './components/reservedList/reservedList'
+import CustomersList from './components/customersList/customersList'
+import CustomerCom from './components/customerCom/customerCom'
 import StockCount from './components/stockCount/stockCount'
 import SearchStock from './components/searchStock/searchStock'
 import ShipmentsHistory from './components/shipmentsHistory/shipmentsHistory'
@@ -21,6 +23,7 @@ import SettingsCom from './components/settingsCom/settingsCom'
 const saleTabs = [
   { to: '/sale', text: 'New sale' },
   { to: '/sale/reserved', text: 'Reserved' },
+  { to: '/sale/customers', text: 'Customers' },
 ]
 const historyTabs = [
   { to: '/history', text: 'Imports' },
@@ -47,6 +50,8 @@ function App() {
           <Route path="/import" element={<ImportForm />} />
           <Route path="/sale" element={<SaleForm tabs={saleTabs} />} />
           <Route path="/sale/reserved" element={<ReservedList tabs={saleTabs} />} />
+          <Route path="/sale/customers" element={<CustomersList tabs={saleTabs} />} />
+          <Route path="/sale/customers/:id" element={<CustomerCom />} />
           <Route path="/history" element={<ShipmentsHistory tabs={historyTabs} />} />
           <Route path="/history/sales" element={<SalesHistory tabs={historyTabs} />} />
           <Route path="/history/changes" element={<MovementsHistory tabs={historyTabs} />} />

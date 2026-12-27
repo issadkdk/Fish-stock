@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
 import PickupForm from '../pickupForm/pickupForm'
@@ -10,6 +10,29 @@ import '../stockTable/stockTable.css'
 import './reservedList.css'
 
 const show = (element) => element?.scrollIntoView({ block: 'center' }) // an error is never out of the screen
+
+// One reserved line. Press it to collect from it. The page of the customer uses it too
+export function ReservedLine({ item, open, onOpen, onSaved, onRefused }) {
+  return (
+    <li className="reserved-item">
+      <button className="pickup-link" aria-expanded={open} onClick={onOpen}>
+        <span className="pickup-name">
+          <b>{item.product}</b>
+          <small>{item.vessel}, {item.kg} kg</small>
+          <small>Sale #{item.sale}, {item.sold_on}</small>
+          {item.days_left < 0 && <span className="expired">Expired</span>}
+          {item.days_left >= 0 && item.days_left <= 90 && <span className="near">{item.days_left} days left</span>}
+        </span>
+        <span className="reserved-left">
+          <b>{item.left.toLocaleString('en')}</b>
+          <small>of {item.cartons.toLocaleString('en')}</small>
+        </span>
+        <IconCom name="arrow" />
+      </button>
+      {open && <PickupForm item={item} onSaved={onSaved} onRefused={onRefused} onClose={onOpen} />}
+    </li>
+  )
+}
 
 // What each customer bought and did not collect yet. Press a line to collect from it
 function ReservedList({ tabs }) {
@@ -64,31 +87,13 @@ function ReservedList({ tabs }) {
         <div className="box stock" key={customer.id}>
           <h2 className="reserved-name">
             <span className="pickup-letter">{customer.name[0]}</span>
-            <span className="pickup-name">{customer.name}<small>{customer.phone}</small></span>
+            <Link className="pickup-name" to={'/sale/customers/' + customer.id}>{customer.name}<small>{customer.phone}</small></Link>
             <span>{customer.left.toLocaleString('en')}<small>to collect</small></span>
           </h2>
           <ul className="box-list">
             {customer.items.map((item) => (
-              <li className="reserved-item" key={item.id}>
-                <button className="pickup-link" aria-expanded={open === item.id} onClick={() => handleOpen(item.id)}>
-                  <span className="pickup-name">
-                    <b>{item.product}</b>
-                    <small>{item.vessel}, {item.kg} kg</small>
-                    <small>Sale #{item.sale}, {item.sold_on}</small>
-                    {item.days_left < 0 && <span className="expired">Expired</span>}
-                    {item.days_left >= 0 && item.days_left <= 90 && <span className="near">{item.days_left} days left</span>}
-                  </span>
-                  <span className="reserved-left">
-                    <b>{item.left.toLocaleString('en')}</b>
-                    <small>of {item.cartons.toLocaleString('en')}</small>
-                  </span>
-                  <IconCom name="arrow" />
-                </button>
-                {open === item.id && (
-                  <PickupForm item={item} onSaved={() => handleSaved(customer, item)}
-                    onRefused={() => setReads(reads + 1)} onClose={() => setOpen(null)} />
-                )}
-              </li>
+              <ReservedLine key={item.id} item={item} open={open === item.id} onOpen={() => handleOpen(item.id)}
+                onSaved={() => handleSaved(customer, item)} onRefused={() => setReads(reads + 1)} />
             ))}
           </ul>
         </div>

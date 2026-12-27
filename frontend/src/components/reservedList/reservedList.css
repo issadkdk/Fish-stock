@@ -36,6 +36,28 @@
   line-height: 1.1;
 }
 
+/* a long name goes to a second line, not out of the screen */
+.pickup-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pickup-link .pickup-name b {
+  white-space: normal;
+}
+
+/* the name opens the page of the customer */
+.reserved-name a {
+  min-height: 44px;
+  align-content: center;
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.reserved-name a:hover {
+  text-decoration: underline;
+}
+
 /* the arrow turns when the line is open */
 .pickup-link > svg {
   flex: none;
