@@ -776,6 +776,7 @@ function RoomView({ room, sections, chosen, mark, lit, onChoose }) {
   const choose = (index, newLot) => {
     onChoose(index, newLot)
     scene.current?.near(index)
+    if (walking) canvas.current.focus({ preventScroll: true }) // a name goes away when it is behind us, the arrow keys must stay
   }
 
   const handleWalk = () => {
@@ -849,7 +850,7 @@ function RoomView({ room, sections, chosen, mark, lit, onChoose }) {
 
       {/* the small map: where we are, and where we look. Press a section and we go there */}
       {walking && (
-        <div className="room3d-map">
+        <div className="room3d-map" onMouseDown={(event) => event.preventDefault()}> {/* a press here must not take the arrow keys */}
           <svg viewBox={`-0.5 -0.5 ${width + 1} ${length + 1}`} aria-label="Where you are">
             <rect className="map-floor" width={width} height={length} />
             <rect className="map-door" x={door} y={length - 0.3} width={DOOR} height="0.6" />
