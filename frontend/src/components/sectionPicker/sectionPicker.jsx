@@ -15,6 +15,7 @@ function SectionPicker({ places, onChange, total, from }) {
   const [read, setRead] = useState({}) // the rooms we chose, with their size and sections: { 1: {...}, 2: {...} }
   const [shown, setShown] = useState(null) // the place that has its plan open
   const [added, setAdded] = useState(null) // the new section on the plan, before we save it
+  const [refused, setRefused] = useState(null) // we pressed a section that can't be chosen: { index, text }
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const rooms = from ?? names
@@ -29,6 +30,27 @@ function SectionPicker({ places, onChange, total, from }) {
 
   const change = (index, news) =>
     onChange(places.map((place, item) => (item === index ? { ...place, ...news } : place)))
+
+  // The last place gets the rest by itself: 1000 in all, 600 in the first place = 400 in the second
+  const handleCartons = (index, cartons) => {
+    const last = places.length - 1
+    const news = places.map((place, item) => (item === index ? { ...place, cartons } : place))
+    if (index !== last) {
+      const rest = news.slice(0, last).reduce((sum, place) => sum - Number(place.cartons), Number(total))
+      news[last] = { ...news[last], cartons: rest > 0 ? String(rest) : '' }
+    }
+    onChange(news)
+  }
+
+  // Why this place can't take this section. Nothing = it can
+  const whyNot = (section, index) =>
+    places.some((place, item) => item !== index && place.section === String(section.id)) ? 'already chosen' : ''
+
+  const handleSection = (index, section) => {
+    const why = section?.id ? whyNot(section, index) : ''
+    setRefused(why ? { index, text: `Section ${section.code}: ${why}. Choose another one.` } : null)
+    if (!why) change(index, { section: String(section?.id ?? '') })
+  }
 
   // A new section takes a moment to save, and we can write in the form in that time.
   // So after it we change the places of now, not the ones of before. null = the line is gone
@@ -53,6 +75,7 @@ function SectionPicker({ places, onChange, total, from }) {
 
   const handleRoom = (index, room) => {
     change(index, { room, section: '' })
+    setRefused(null)
     if (shown === index) setAdded(null)
     if (!from && room) readRoom(room)
   }
@@ -90,6 +113,7 @@ function SectionPicker({ places, onChange, total, from }) {
   }
 
   const handleRemove = (index) => {
+    setRefused(null)
     setShown(null) // the open plan and its new section belong to a place, and the places move up now
     setAdded(null)
     onChange(places.filter((_, item) => item !== index))
@@ -110,7 +134,7 @@ function SectionPicker({ places, onChange, total, from }) {
       <>
         <RoomPlan room={room} sections={all} onlyNew
           chosen={added && !place.section ? all.length - 1 : all.findIndex((item) => String(item.id) === place.section)}
-          onChoose={(item) => change(index, { section: String(all[item]?.id ?? '') })}
+          onChoose={(item) => handleSection(index, all[item])}
           onChange={(news) => {
             setAdded(news.find((item) => !item.id) ?? null)
             if (place.section) change(index, { section: '' }) // nothing is chosen until we save the new one
@@ -156,13 +180,17 @@ function SectionPicker({ places, onChange, total, from }) {
           <label className="field">
             Section
             <select value={place.section} disabled={!place.room} required
-              onChange={(event) => change(index, { section: event.target.value })}>
+              onChange={(event) =>
+                handleSection(index, sectionsOf(place.room).find((section) => String(section.id) === event.target.value))}>
               <option value="">Choose</option>
-              {sectionsOf(place.room).map((section) => (
-                <option key={section.id} value={section.id}>
-                  {section.code}, {section.cartons === 0 ? 'empty' : section.cartons.toLocaleString('en') + ' cartons'}
-                </option>
-              ))}
+              {sectionsOf(place.room).map((section) => {
+                const why = whyNot(section, index)
+                return (
+                  <option key={section.id} value={section.id} disabled={why !== ''}>
+                    {section.code}, {why || (section.cartons === 0 ? 'empty' : section.cartons.toLocaleString('en') + ' cartons')}
+                  </option>
+                )
+              })}
             </select>
           </label>
 
@@ -170,7 +198,7 @@ function SectionPicker({ places, onChange, total, from }) {
             <label className="field">
               Cartons
               <input type="number" min="1" step="1" inputMode="numeric" value={place.cartons} required
-                onChange={(event) => change(index, { cartons: event.target.value })} />
+                onChange={(event) => handleCartons(index, event.target.value)} />
             </label>
           )}
 
@@ -188,6 +216,7 @@ function SectionPicker({ places, onChange, total, from }) {
               {shown === index && drawPlan(place, index)}
             </div>
           )}
+          {refused?.index === index && <p className="message error picker-refused" role="alert">{refused.text}</p>}
         </div>
       ))}
       {message}
@@ -196,7 +225,7 @@ function SectionPicker({ places, onChange, total, from }) {
         <div className="picker-end">
           <button type="button" className="button"
             onClick={() => onChange([...places, { room: '', section: '', cartons: left > 0 ? String(left) : '' }])}>
-            <IconCom name="plus" /> Another section
+            <IconCom name="plus" /> {places.length === 1 ? 'Split into another section' : 'Another section'}
           </button>
           {left > 0 && <span className="picker-left">{left.toLocaleString('en')} not placed yet</span>}
           {left < 0 && <span className="picker-left">{(-left).toLocaleString('en')} too many</span>}

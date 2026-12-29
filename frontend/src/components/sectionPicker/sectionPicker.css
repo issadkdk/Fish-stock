@@ -27,6 +27,10 @@
   width: 100%;
 }
 
+.picker-refused {
+  grid-column: 1 / -1;
+}
+
 .picker-new {
   display: flex;
   flex-wrap: wrap;
