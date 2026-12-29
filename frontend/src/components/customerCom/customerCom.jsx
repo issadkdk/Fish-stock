@@ -56,7 +56,7 @@ function CustomerCom() {
 
   return (
     <div className="page customer">
-      <Link className="button" to="/sale/customers"><IconCom name="arrow" /> Back to Customers</Link>
+      <Link className="button" to="/customers"><IconCom name="arrow" /> Back to Customers</Link>
       <header>
         <div>
           <h1>{customer.name}</h1>

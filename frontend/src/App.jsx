@@ -24,7 +24,6 @@ import SettingsCom from './components/settingsCom/settingsCom'
 const saleTabs = [
   { to: '/sale', text: 'New sale' },
   { to: '/sale/reserved', text: 'Reserved' },
-  { to: '/sale/customers', text: 'Customers' },
 ]
 const historyTabs = [
   { to: '/history', text: 'Imports' },
@@ -52,8 +51,8 @@ function App() {
           <Route path="/import" element={<ImportForm />} />
           <Route path="/sale" element={<SaleForm tabs={saleTabs} />} />
           <Route path="/sale/reserved" element={<ReservedList tabs={saleTabs} />} />
-          <Route path="/sale/customers" element={<CustomersList tabs={saleTabs} />} />
-          <Route path="/sale/customers/:id" element={<CustomerCom />} />
+          <Route path="/customers" element={<CustomersList />} />
+          <Route path="/customers/:id" element={<CustomerCom />} />
           <Route path="/history" element={<ShipmentsHistory tabs={historyTabs} />} />
           <Route path="/history/sales" element={<SalesHistory tabs={historyTabs} />} />
           <Route path="/history/changes" element={<MovementsHistory tabs={historyTabs} />} />

@@ -87,7 +87,7 @@ function ReservedList({ tabs }) {
         <div className="box stock" key={customer.id}>
           <h2 className="reserved-name">
             <span className="pickup-letter">{customer.name[0]}</span>
-            <Link className="pickup-name" to={'/sale/customers/' + customer.id}>{customer.name}<small>{customer.phone}</small></Link>
+            <Link className="pickup-name" to={'/customers/' + customer.id}>{customer.name}<small>{customer.phone}</small></Link>
             <span>{customer.left.toLocaleString('en')}<small>to collect</small></span>
           </h2>
           <ul className="box-list">
