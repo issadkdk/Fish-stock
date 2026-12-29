@@ -9,6 +9,7 @@ import '../roomCom/roomCom.css'
 import '../roomForm/roomForm.css'
 import '../stockTable/stockTable.css'
 import '../importForm/importForm.css'
+import '../searchStock/searchStock.css'
 import './saleForm.css'
 
 const types = [
@@ -34,23 +35,34 @@ const emptyForm = () => ({
   request_id: makeId(), customer: '', name: '', phone: '', type: 'direct', date: today(), lines: [emptyLine()],
 })
 
-// New sale: the customer, the lots, then a last look at everything before saving
+// New sale in 3 steps: the customer, how and when, the products. Then a last look at everything before saving
 function SaleForm({ tabs }) {
-  const { key } = useLocation() // a new key each time we press "New sale"
+  const { key, search } = useLocation() // a new key each time we press "New sale"
+  const [asked] = useState(() => new URLSearchParams(search).get('customer')) // /sale?customer=5 comes from his page
   const [form, setForm] = useState(emptyForm)
-  const [lists, setLists] = useState(null) // the customers and the lots we have
+  const [who, setWho] = useState('list') // step 1: 'list' = the saved customers, 'new' = a new one, 'chosen' = done
+  const [text, setText] = useState('') // the search in the customers
+  const [all, setAll] = useState(false) // true = all the customers, not only the first 8
+  const [lists, setLists] = useState(null) // the customers and the lots we have. lists.reads = which read it was
   const [reads, setReads] = useState(0) // +1 = read the lists again
   const [review, setReview] = useState(false) // the last look
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(null) // { key, id: 34, cartons: 620, tons: 12.4, name, type }
+  const [saved, setSaved] = useState(null) // { key, id: 34, cartons: 620, tons: 12.4, customer, name, type, reads }
   const [error, setError] = useState('')
 
   useEffect(() => {
     Promise.all(['customers', 'lots'].map((name) => fetch(`/api/get_${name}.php`).then((response) => response.json())))
-      .then(([first, second]) =>
-        first.ok && second.ok ? setLists({ ...first, ...second }) : setError(first.error ?? second.error))
+      .then(([first, second]) => {
+        if (!first.ok || !second.ok) return setError(first.error ?? second.error)
+        setLists({ ...first, ...second, reads })
+
+        const buyer = reads === 0 && first.customers.find((item) => String(item.id) === asked)
+        if (!buyer) return
+        setForm((form) => ({ ...form, customer: buyer.id, name: buyer.name, phone: buyer.phone ?? '' }))
+        setWho('chosen')
+      })
       .catch(() => setError('No connection. Try again.'))
-  }, [reads])
+  }, [reads, asked])
 
   const message = error && <p className="message error" role="alert" ref={show}>{error}</p>
   if (!lists) return message || <LoadingCom />
@@ -64,12 +76,28 @@ function SaleForm({ tabs }) {
     setError('')
   }
   const changeLine = (id, news) => change({ lines: lines.map((line) => (line.key === id ? news : line)) })
+  // Another look of step 1. The products we wrote stay
+  const changeWho = (next, news = {}) => {
+    change(news)
+    setWho(next)
+    window.scrollTo(0, 0)
+  }
+  const choose = (item) => changeWho('chosen', { customer: item.id, name: item.name, phone: item.phone ?? '' })
 
-  // The customer: while we write a name, we see the saved customers who have it, the same name first
-  const word = form.name.trim().toLowerCase()
-  const others = form.customer || !word ? [] : customers
-  const same = others.filter((item) => item.name.localeCompare(word, 'en', { sensitivity: 'base' }) === 0)
-  const found = [...new Set([...same, ...others.filter((item) => item.name.toLowerCase().includes(word))])].slice(0, 6)
+  // The saved customers by rank, the first 8. The search looks in all of them, and 0241234567 finds 024 123 4567 too
+  const word = text.trim().toLowerCase()
+  const found = customers
+    .filter((item) => item.name.toLowerCase().includes(word)
+      || (item.phone ?? '').replaceAll(' ', '').includes(word.replaceAll(' ', '')))
+    .sort((a, b) => a.rank - b.rank)
+  const shown = word || all ? found : found.slice(0, 8)
+
+  // A new customer: the saved customers who have the same name
+  const adding = who === 'new' || customers.length === 0
+  const name = form.name.trim()
+  const same = form.customer || !name
+    ? []
+    : customers.filter((item) => item.name.localeCompare(name, 'en', { sensitivity: 'base' }) === 0)
   const repeated = same.length > 0
 
   const lotOf = (line) => lots.find((lot) => lot.id === line.lot)
@@ -89,8 +117,13 @@ function SaleForm({ tabs }) {
     return short ? `section ${short.code} has only ${short.cartons.toLocaleString('en')} cartons.` : ''
   }
 
-  const handleReview = (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault()
+    if (who !== 'chosen') {
+      if (!adding) return // Enter in the search field
+      return name ? changeWho('chosen') : setError('Write the name of the customer.')
+    }
+
     const problems = lines.map(problemOf)
     const wrong = problems.findIndex(Boolean)
     if (wrong !== -1) return setError(`Line ${wrong + 1}: ${problems[wrong]}`)
@@ -111,8 +144,11 @@ function SaleForm({ tabs }) {
       })
       const data = await response.json()
       if (data.ok) {
-        setSaved({ key, id: data.id, cartons, tons, name: form.name, type: form.type })
+        setSaved({ key, id: data.id, cartons, tons, customer: form.customer, name, type: form.type, reads: reads + 1 })
         setForm(emptyForm())
+        setWho('list')
+        setText('')
+        setAll(false)
       } else setError(data.error)
       // Saved or refused, the numbers are not the same any more: back to the form with the new ones
       setReview(false)
@@ -124,6 +160,11 @@ function SaleForm({ tabs }) {
   }
 
   if (saved?.key === key) {
+    // A new customer got his id in the database. The list read after the save comes by name, then by id:
+    // he is the last one with this name
+    const buyer = saved.customer
+      || (lists.reads === saved.reads && customers.findLast((item) => item.name === saved.name)?.id)
+
     return (
       <div className="page">
         <div className="box saved" role="status">
@@ -137,6 +178,7 @@ function SaleForm({ tabs }) {
             <a className="button" href={'/api/get_sale_pdf.php?id=' + saved.id} target="_blank"><IconCom name="pdf" /> PDF</a>
             <Link className="button" to="/sale"><IconCom name="plus" /> New sale</Link>
             {saved.type === 'reserved' && <Link className="button" to="/sale/reserved"><IconCom name="bag" /> Reserved</Link>}
+            {buyer && <Link className="button" to={'/customers/' + buyer}><IconCom name="customers" /> Open the customer</Link>}
             <Link className="button" to="/home"><IconCom name="dashboard" /> Dashboard</Link>
           </div>
         </div>
@@ -232,73 +274,153 @@ function SaleForm({ tabs }) {
     )
   }
 
+  // Step 1 is alone until we have the customer
+  if (who !== 'chosen') {
+    return (
+      <form className="page" onSubmit={handleSubmit}>
+        <header>
+          <h1>New sale</h1>
+        </header>
+        <TabsCom tabs={tabs} />
+
+        <section className="sale-step">
+          <div className="sale-top">
+            <h2 className="sale-title"><span>1</span> Who is buying?</h2>
+            {!adding && (
+              <button type="button" className="button blue"
+                onClick={() => changeWho('new', { customer: '', name: '', phone: '' })}>
+                New customer
+              </button>
+            )}
+            {adding && customers.length > 0 && (
+              <button type="button" className="button" onClick={() => changeWho('list')}>Saved customers</button>
+            )}
+          </div>
+          {message}
+
+          {adding ? (
+            <div className="box form-grid sale-new">
+              <label className="field">
+                Name
+                <input value={form.name} placeholder="Write the name" maxLength="100" autoComplete="off" required autoFocus
+                  onChange={(event) => change({ name: event.target.value })} />
+                <small>New customer. Saved together with the sale.</small>
+              </label>
+              <label className="field">
+                Phone
+                <input type="tel" value={form.phone} maxLength="30" autoComplete="off"
+                  onChange={(event) => change({ phone: event.target.value })} />
+              </label>
+
+              {repeated && (
+                <>
+                  <div className="sale-found">
+                    {same.map((item) => (
+                      <button type="button" className="button" key={item.id} onClick={() => choose(item)}>
+                        {item.name} <small>{item.phone}</small>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="message warning">
+                    This name is already saved. Press it to choose that customer, or go on to add another one.
+                  </p>
+                </>
+              )}
+              <div className="form-buttons"><button className="button blue">Go on</button></div>
+            </div>
+          ) : (
+            <>
+              <label className="search-field">
+                <IconCom name="search" />
+                <input type="search" value={text} placeholder="Name or phone" aria-label="Name or phone" autoComplete="off"
+                  onChange={(event) => setText(event.target.value)} />
+              </label>
+              {found.length === 0 && (
+                <div className="box">
+                  <p className="box-empty" role="status">
+                    No customer has "{text.trim()}" in the name or the phone. Try fewer letters, or press New customer.
+                  </p>
+                </div>
+              )}
+              <ul className="sale-customers">
+                {shown.map((item) => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => choose(item)}>
+                      <b>{item.name}</b>
+                      <small>{item.phone ?? 'No phone'}</small>
+                      <small>{item.purchases.toLocaleString('en')} {item.purchases === 1 ? 'purchase' : 'purchases'}</small>
+                      {item.left > 0 && <small className="sale-left">{item.left.toLocaleString('en')} left with us</small>}
+                    </button>
+                    <Link className="button" to={'/customers/' + item.id} aria-label={'Open ' + item.name}>Open</Link>
+                  </li>
+                ))}
+              </ul>
+              {shown.length < found.length && (
+                <button type="button" className="button" onClick={() => setAll(true)}>Show all customers</button>
+              )}
+            </>
+          )}
+        </section>
+      </form>
+    )
+  }
+
   return (
-    <form className="page with-total" onSubmit={handleReview}>
+    <form className="page with-total" onSubmit={handleSubmit}>
       <header>
         <h1>New sale</h1>
       </header>
       <TabsCom tabs={tabs} />
 
       <div className="form-parts">
-        <div className="box form-grid">
-          <fieldset className="choice" style={{ '--count': 2, '--chosen': direct ? 0 : 1 }}>
-            <legend>How the cartons leave</legend>
-            {types.map((type) => (
-              <label key={type.value}>
-                <input type="radio" name="type" checked={form.type === type.value}
-                  onChange={() => change({ type: type.value })} />
-                {type.text}
-              </label>
-            ))}
-          </fieldset>
-          <p className="form-note">{types.find((type) => type.value === form.type).note}</p>
-
-          <label className="field">
-            Sale date
-            <input type="date" value={form.date} max={today()} min="2000-01-01" required
-              onChange={(event) => change({ date: event.target.value })} />
-          </label>
-          <label className="field">
-            Customer
-            <input value={form.name} placeholder="Write the name" maxLength="100" autoComplete="off" required
-              onChange={(event) => change({ name: event.target.value, customer: '', phone: form.customer ? '' : form.phone })} />
-            {form.customer && <small>Saved customer{form.phone && ', ' + form.phone}</small>}
-            {word && !form.customer && <small>New customer. Saved together with the sale.</small>}
-          </label>
-
-          {found.length > 0 && (
-            <div className="sale-found">
-              {found.map((item) => (
-                <button type="button" className="button" key={item.id}
-                  onClick={() => change({ customer: item.id, name: item.name, phone: item.phone ?? '' })}>
-                  {item.name} <small>{item.phone}</small>
-                </button>
-              ))}
-            </div>
-          )}
-          {repeated && (
-            <p className="message warning">
-              This name is already saved. Press it to choose that customer, or go on to add another one.
+        <section className="sale-step">
+          <h2 className="sale-title"><span>1</span> Who is buying?</h2>
+          <div className="box sale-chosen">
+            <span className="pickup-letter">{name[0]}</span>
+            <p>
+              <b>{name}</b>
+              <small>{form.phone || 'No phone'}</small>
+              {!form.customer && <small>New customer</small>}
             </p>
-          )}
-          {word && !form.customer && (
+            <button type="button" className="button" onClick={() => changeWho(form.customer ? 'list' : 'new')}>Change</button>
+          </div>
+        </section>
+
+        <section className="sale-step">
+          <h2 className="sale-title"><span>2</span> How and when</h2>
+          <div className="box form-grid">
+            <fieldset className="choice" style={{ '--count': 2, '--chosen': direct ? 0 : 1 }}>
+              <legend>How the cartons leave</legend>
+              {types.map((type) => (
+                <label key={type.value}>
+                  <input type="radio" name="type" checked={form.type === type.value}
+                    onChange={() => change({ type: type.value })} />
+                  {type.text}
+                </label>
+              ))}
+            </fieldset>
+            <p className="form-note">{types.find((type) => type.value === form.type).note}</p>
+
             <label className="field">
-              Phone
-              <input type="tel" value={form.phone} maxLength="30" autoComplete="off"
-                onChange={(event) => change({ phone: event.target.value })} />
+              Sale date
+              <input type="date" value={form.date} max={today()} min="2000-01-01" required
+                onChange={(event) => change({ date: event.target.value })} />
             </label>
-          )}
-        </div>
+          </div>
+        </section>
 
-        {lines.map((line, index) => (
-          <SaleLine key={line.key} line={line} number={index + 1} lots={lots} direct={direct}
-            onChange={(news) => changeLine(line.key, news)}
-            onRemove={lines.length > 1 && (() => change({ lines: lines.filter((item) => item.key !== line.key) }))} />
-        ))}
+        <section className="sale-step">
+          <h2 className="sale-title"><span>3</span> What is he buying?</h2>
+          {lines.map((line, index) => (
+            <SaleLine key={line.key} line={line} number={index + 1} lots={lots} direct={direct}
+              onChange={(news) => changeLine(line.key, news)}
+              onRemove={lines.length > 1 && (() => change({ lines: lines.filter((item) => item.key !== line.key) }))} />
+          ))}
 
-        <button type="button" className="button" onClick={() => change({ lines: [...lines, emptyLine()] })}>
-          <IconCom name="plus" /> Add a product
-        </button>
+          <button type="button" className="button" onClick={() => change({ lines: [...lines, emptyLine()] })}>
+            <IconCom name="plus" /> Add a product
+          </button>
+        </section>
       </div>
 
       <aside className="form-total">

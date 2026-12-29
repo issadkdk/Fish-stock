@@ -1,3 +1,138 @@
+/* one step: its number and its name, then its boxes */
+.sale-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.sale-step + .sale-step {
+  margin-top: 10px;
+}
+
+.sale-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sale-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.sale-title span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 17px;
+  color: white;
+  background: var(--blue);
+  border-radius: 50%;
+}
+
+/* step 1: the saved customers, one card for each */
+.sale-customers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sale-customers,
+.sale-new {
+  animation: come-up 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.sale-customers li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 8px 22px rgba(28, 78, 163, 0.12);
+  transition: transform 0.3s ease-out;
+}
+
+.sale-customers li:hover {
+  transform: translateY(-3px);
+}
+
+.sale-customers button {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  align-self: stretch;
+  min-width: 0;
+  padding: 14px 10px 14px 20px;
+  overflow-wrap: anywhere;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 24px;
+}
+
+/* the whole card chooses the customer. Only the small button Open is over it */
+.sale-customers button::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.sale-customers .button {
+  position: relative;
+  height: 44px;
+  margin-right: 12px;
+  padding: 0 16px;
+  box-shadow: inset 0 0 0 1px var(--blue-light);
+}
+
+.sale-customers b,
+.sale-chosen b {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.sale-customers small,
+.sale-chosen small {
+  display: block;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.sale-customers .sale-left {
+  font-weight: 600;
+  color: var(--blue);
+}
+
+/* the chosen customer, in one short box */
+.sale-chosen {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sale-chosen p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sale-chosen .button {
+  box-shadow: inset 0 0 0 1px var(--blue-light);
+}
+
 /* the saved customers who have the name we write */
 .sale-found {
   display: flex;
@@ -46,4 +181,16 @@
 .stock tfoot td {
   font-size: 18px;
   font-weight: 600;
+}
+
+/* on a phone the title of step 1 and its button stay on one line */
+@media (max-width: 500px) {
+  .sale-title {
+    gap: 8px;
+    font-size: 20px;
+  }
+
+  .sale-top .button {
+    padding: 0 14px;
+  }
 }
