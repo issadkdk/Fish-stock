@@ -28,8 +28,18 @@
   line-height: 1.1;
 }
 
-.customer-numbers div:last-child dd {
+/* the last of the 3 = his cartons that are still with us */
+.customer-numbers:not(.four) div:last-child dd {
   color: var(--blue);
+}
+
+/* 4 numbers of one customer. The last one is a date, so they are smaller */
+.customer-numbers.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.customer-numbers.four dd {
+  font-size: clamp(20px, 2.4vw, 30px);
 }
 
 /* the list of all the customers: the name is big, and their cartons that are still with us are blue */
@@ -43,8 +53,12 @@
   color: var(--blue);
 }
 
-/* on a phone the cartons go under the name, so the name has the whole width */
+/* on a phone the 4 numbers are 2 and 2, and in the list the cartons go under the name, so the name has the whole width */
 @media (max-width: 500px) {
+  .customer-numbers.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .customers-list .pickup-link {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -72,9 +86,10 @@
   }
 }
 
-/* one day: the date and its total, then its lines */
+/* one sale or one day: its title and its total, then its lines */
 .customer h3 {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin: 0;
@@ -83,6 +98,10 @@
   font-weight: 600;
   background: rgba(43, 108, 212, 0.1);
   border-radius: 12px;
+}
+
+.customer h3 .round-button {
+  margin: 0;
 }
 
 .customer section + section {

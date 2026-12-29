@@ -94,6 +94,7 @@ $logo = $company['logo']
 $contact = implode('<br>', array_map($text, array_filter([$company['address'], $company['phone'], $company['email']])));
 $phone = $text($customer['phone'] ?? 'No phone');
 $today = date('j M Y');
+$purchases = $number(count(array_unique(array_column($lines, 'sale_id')))); // one sale = one purchase
 
 $html = <<<HTML
 <!DOCTYPE html>
@@ -134,6 +135,7 @@ $html = <<<HTML
         <tr>
             <td><small>Phone</small><br><b>$phone</b></td>
             <td><small>Date</small><br><b>$today</b></td>
+            <td><small>Purchases</small><br><b>$purchases</b></td>
         </tr>
     </table>
 
