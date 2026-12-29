@@ -12,7 +12,7 @@ const makeId = () =>
     .map((size) => [...crypto.getRandomValues(new Uint8Array(size))].map((n) => n.toString(16).padStart(2, '0')).join(''))
     .join('-')
 
-// Cartons go from this section to another one, in the same room or in another room
+// Cartons go from this section to other ones, in the same room or in other rooms. The rest stays here
 // section = { id: 4, code: 'A', lots: [{ id: 1, product, vessel, kg, cartons }, ...] } from get_rooms.php
 // onSaved = close the form and show our message. onRefused = the numbers changed, read them again
 function MoveForm({ section, onSaved, onRefused, onClose }) {
@@ -25,21 +25,28 @@ function MoveForm({ section, onSaved, onRefused, onClose }) {
   const [error, setError] = useState('')
   const lot = lots.find((item) => String(item.id) === lotId)
 
+  // One section only: all the cartons go there, so nobody writes the number twice
+  const handleCartons = (value) => {
+    setCartons(value)
+    if (places.length === 1) setPlaces([{ ...places[0], cartons: value }])
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
-    const to = places[0].section
-    if (to === String(section.id)) return setError('The cartons are already in this section. Choose another one.')
     setError('')
+    const placed = places.reduce((sum, place) => sum + Number(place.cartons), 0)
+    const moved = Number(cartons).toLocaleString('en')
+    if (placed !== Number(cartons)) return setError(`The cartons in the new sections must add up to ${moved}.`)
     setSaving(true)
 
     try {
       const response = await fetch('/api/create_move.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ request_id: requestId, lot: lotId, from: section.id, to, cartons }),
+        body: JSON.stringify({ request_id: requestId, lot: lotId, from: section.id, places }),
       })
       const data = await response.json()
-      if (data.ok) return onSaved(`Saved. ${lot.product}: ${Number(cartons).toLocaleString('en')} cartons moved.`)
+      if (data.ok) return onSaved(`Saved. ${lot.product}: ${moved} cartons moved to ${places.length} ${places.length === 1 ? 'section' : 'sections'}.`)
       setError(data.error)
       onRefused()
     } catch {
@@ -50,8 +57,8 @@ function MoveForm({ section, onSaved, onRefused, onClose }) {
 
   return (
     <form className="section-form" onSubmit={handleSubmit}>
-      <h3>Move cartons to another section</h3>
-      <div className="section-fields">
+      <h3>Move or split cartons</h3>
+      <div className="section-fields move-fields">
         <label className="field">
           Product
           <select value={lotId} onChange={(event) => setLotId(event.target.value)} required>
@@ -60,14 +67,15 @@ function MoveForm({ section, onSaved, onRefused, onClose }) {
           </select>
         </label>
         <label className="field">
-          Cartons
+          Cartons to move
           <input type="number" min="1" max={lot?.cartons} step="1" inputMode="numeric" value={cartons} required
-            onChange={(event) => setCartons(event.target.value)} />
+            onChange={(event) => handleCartons(event.target.value)} />
           {lot && <small>{lot.cartons.toLocaleString('en')} are here</small>}
         </label>
+        <button type="button" className="button" disabled={!lot} onClick={() => handleCartons(String(lot.cartons))}>All of them</button>
       </div>
 
-      <SectionPicker places={places} onChange={setPlaces} />
+      <SectionPicker places={places} total={cartons} leaving={section.id} onChange={setPlaces} />
 
       {error && <p className="message error" role="alert" ref={show}>{error}</p>}
       <div className="form-buttons">

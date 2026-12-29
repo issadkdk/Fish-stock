@@ -20,8 +20,25 @@
   gap: 10px;
 }
 
+/* the button "All of them" is next to the cartons, on the line of the field */
+.move-fields {
+  grid-template-columns: minmax(0, 1fr) 150px auto;
+}
+
+.move-fields .button {
+  margin-top: 29px;
+}
+
 @media (max-width: 500px) {
   .section-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .move-fields {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .move-fields > :first-child {
+    grid-column: 1 / -1;
   }
 }

@@ -10,7 +10,8 @@ import './sectionPicker.css'
 // from = the only rooms we can choose: [{ id: 1, name: 'Room 1', sections: [{ id: 4, code: 'A', cartons: 620 }] }]
 //        Without it we can choose any room, and we read them from the database.
 //        Then we can also open the plan of the room, press a section, or add a new one where we want
-function SectionPicker({ places, onChange, total, from }) {
+// leaving = the id of the section that the cartons leave, in a move. They can't go there
+function SectionPicker({ places, onChange, total, from, leaving }) {
   const [names, setNames] = useState(null) // all the rooms: [{ id: 1, name: 'Room 1' }, ...]
   const [read, setRead] = useState({}) // the rooms we chose, with their size and sections: { 1: {...}, 2: {...} }
   const [shown, setShown] = useState(null) // the place that has its plan open
@@ -43,8 +44,11 @@ function SectionPicker({ places, onChange, total, from }) {
   }
 
   // Why this place can't take this section. Nothing = it can
-  const whyNot = (section, index) =>
-    places.some((place, item) => item !== index && place.section === String(section.id)) ? 'already chosen' : ''
+  const whyNot = (section, index) => {
+    if (section.id === leaving) return 'they are here now'
+    if (places.some((place, item) => item !== index && place.section === String(section.id))) return 'already chosen'
+    return ''
+  }
 
   const handleSection = (index, section) => {
     const why = section?.id ? whyNot(section, index) : ''
