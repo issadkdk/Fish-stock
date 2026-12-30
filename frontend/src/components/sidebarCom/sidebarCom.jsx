@@ -9,6 +9,7 @@ const links = [
   { to: '/home', icon: 'dashboard', text: 'Dashboard' },
   { to: '/search', icon: 'search', text: 'Search' },
   { to: '/rooms', icon: 'rooms', text: 'Rooms' }, // not a page: it opens the list of rooms
+  { to: '/pallets', icon: 'pallets', text: 'Pallets' },
   { to: '/sale', icon: 'sale', text: 'New sale' },
   { to: '/customers', icon: 'customers', text: 'Customers' },
   { to: '/import', icon: 'import', text: 'New import' },

@@ -37,6 +37,7 @@ const icons = {
   rooms3d: 'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9',
   grow: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   download: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14',
+  pallets: 'M3 6.5h18v4H3zM5 10.5V15M9 10.5V15M15 10.5V15M19 10.5V15M3 15h18v3H3z',
 }
 
 function IconCom({ name }) {

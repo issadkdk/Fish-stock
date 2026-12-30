@@ -20,6 +20,7 @@ import StockOnDate from './components/stockOnDate/stockOnDate'
 import DaysHistory from './components/daysHistory/daysHistory'
 import StockCheck from './components/stockCheck/stockCheck'
 import SettingsCom from './components/settingsCom/settingsCom'
+import PalletsCom from './components/palletsCom/palletsCom'
 
 const saleTabs = [
   { to: '/sale', text: 'New sale' },
@@ -48,6 +49,7 @@ function App() {
           <Route path="/rooms/archived" element={<ArchivedRooms />} />
           <Route path="/rooms/count" element={<StockCount />} />
           <Route path="/rooms/:id" element={<RoomCom />} />
+          <Route path="/pallets" element={<PalletsCom />} />
           <Route path="/import" element={<ImportForm />} />
           <Route path="/sale" element={<SaleForm tabs={saleTabs} />} />
           <Route path="/sale/reserved" element={<ReservedList tabs={saleTabs} />} />

@@ -1,0 +1,88 @@
+/* icon | type and date | note | how many | Cancel */
+.box-list .pallet-line {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 2fr) minmax(0, 3fr) minmax(110px, auto) 110px;
+  gap: 6px 14px;
+}
+
+.pallet-line > * {
+  grid-row: 1;
+}
+
+.pallet-note {
+  grid-column: 3;
+  overflow-wrap: anywhere;
+}
+
+.pallet-change {
+  grid-column: 4;
+  text-align: right;
+}
+
+.pallet-change b {
+  font-variant-numeric: tabular-nums;
+}
+
+.pallet-line > .button,
+.pallet-line > em {
+  grid-column: 5;
+}
+
+/* a broken pallet is red */
+.pallet-line.broken .pickup-letter {
+  color: var(--expired);
+  background: var(--expired-bg);
+}
+
+/* the question takes a line for itself, under the movement */
+.cancel-ask {
+  display: flex;
+  flex-wrap: wrap;
+  grid-row: 3;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  animation: come-up 0.4s ease-out;
+}
+
+/* pale, with a line through it. Only the word Cancelled has no line */
+.pallet-line.cancelled > :not(em) {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+.pallet-line em {
+  font-style: normal;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+/* on a phone the note and the button go under the movement */
+@media (max-width: 620px) {
+  .box-list .pallet-line {
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+  }
+
+  .pallet-change {
+    grid-column: 3;
+  }
+
+  .pallet-note {
+    grid-row: 2;
+    grid-column: 2 / -1;
+  }
+
+  .pallet-line > .button,
+  .pallet-line > em {
+    grid-row: 3;
+    grid-column: 2 / -1;
+    justify-self: end;
+  }
+
+  .cancel-ask b {
+    flex: 1 1 100%;
+    text-align: right;
+  }
+}
