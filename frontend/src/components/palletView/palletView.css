@@ -1,0 +1,65 @@
+/* a white studio: the floor and the wall are one, with no line between them */
+.pallet-view {
+  position: relative;
+  isolation: isolate; /* the names stay under the menu */
+  height: 560px;
+  overflow: hidden; /* for an old phone */
+  overflow: clip;
+  background: radial-gradient(70% 62% at 50% 60%, #ffffff 30%, #f1f6fe 70%, #dce8fa);
+  border: 1px solid white;
+  border-radius: 28px;
+  box-shadow: 0 14px 34px rgba(28, 78, 163, 0.14);
+}
+
+.pallet-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y pinch-zoom; /* on a phone, up and down still scrolls the page */
+  cursor: grab;
+}
+
+.pallet-view canvas:active {
+  cursor: grabbing;
+}
+
+/* the name and the number under each stack. palletView.jsx moves them, and makes the others pale */
+.pallet-view button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden; /* until the first picture */
+  padding: 6px 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  border-radius: 20px;
+  will-change: transform; /* faster */
+}
+
+.pallet-view b {
+  display: block;
+  font-size: clamp(38px, 4.6vw, 62px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+@media (max-width: 500px) {
+  .pallet-view {
+    height: 360px;
+    border-radius: 24px;
+  }
+
+  .pallet-view button {
+    padding: 4px;
+    font-size: 14px;
+  }
+
+  .pallet-view b {
+    font-size: 32px;
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
 import PalletForm from '../palletForm/palletForm'
@@ -10,6 +10,10 @@ import '../importForm/importForm.css'
 import '../dashboardCom/dashboardCom.css'
 import '../monthsChart/monthsChart.css'
 import './palletsCom.css'
+
+// The 3D is a big file, so it comes after the page. If it does not come, the 3 cards stay in its place
+const NoView = ({ cards }) => cards
+const PalletView = lazy(() => import('../palletView/palletView').catch(() => ({ default: NoView })))
 
 // text = the button, note = the words under the numbers
 const periods = [
@@ -74,6 +78,22 @@ function PalletsCom() {
     window.scrollTo(0, 0)
   }
 
+  // press a type to see only its numbers, and press it again to see all
+  const handleChoose = (id) => setType(id === type ? '' : id)
+
+  // for a browser with no 3D
+  const cards = (
+    <div className="pallet-cards">
+      {types.map((item) => (
+        <button key={item.id} className={'box ' + item.id} aria-pressed={item.id === type} onClick={() => handleChoose(item.id)}>
+          <span className="stat-icon"><IconCom name="pallets" /></span>
+          {item.name}
+          <b>{item.have.toLocaleString('en')}</b>
+        </button>
+      ))}
+    </div>
+  )
+
   return (
     <div className="page pallets">
       <header>
@@ -97,17 +117,9 @@ function PalletsCom() {
         </div>
       )}
 
-      {/* press a type to see only its numbers, and press it again to see all */}
-      <div className="pallet-cards">
-        {types.map((item) => (
-          <button key={item.id} className={'box ' + item.id} aria-pressed={item.id === type}
-            onClick={() => setType(item.id === type ? '' : item.id)}>
-            <span className="stat-icon"><IconCom name="pallets" /></span>
-            {item.name}
-            <b>{item.have.toLocaleString('en')}</b>
-          </button>
-        ))}
-      </div>
+      <Suspense fallback={<LoadingCom />}>
+        <PalletView types={types} chosen={type} cards={cards} onChoose={handleChoose} />
+      </Suspense>
 
       <fieldset className="choice" aria-label="Period"
         style={{ '--count': periods.length, '--chosen': periods.findIndex((item) => item.id === period) }}>

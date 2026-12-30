@@ -1,4 +1,18 @@
-/* the 3 types, big */
+/* the parts under the 3D also come up one after the other */
+.pallets > :nth-child(5) {
+  animation-delay: 0.4s;
+}
+
+.pallets > :nth-child(n + 6) {
+  animation-delay: 0.5s;
+}
+
+/* the fish swims in the place of the 3D, so the page does not jump when it comes */
+.pallets > .loading {
+  min-height: 560px;
+}
+
+/* the 3 types, big: only for a browser with no 3D */
 .pallet-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -107,6 +121,10 @@
 }
 
 @media (max-width: 500px) {
+  .pallets > .loading {
+    min-height: 360px;
+  }
+
   .pallet-cards {
     gap: 8px;
   }
