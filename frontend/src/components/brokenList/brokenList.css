@@ -146,6 +146,11 @@
   white-space: pre-line;
 }
 
+/* white buttons on a white box need a border */
+.broken-words .button:not(.blue) {
+  box-shadow: inset 0 0 0 1px var(--blue-light);
+}
+
 .broken-words .cancel-ask {
   justify-content: flex-start;
 }

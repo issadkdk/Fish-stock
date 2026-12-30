@@ -134,15 +134,19 @@ function PalletsCom() {
         <PalletView types={types} chosen={type} broken={data.cracked} cards={cards} onChoose={handleChoose} />
       </Suspense>
 
-      <fieldset className="choice" aria-label="Period"
-        style={{ '--count': periods.length, '--chosen': periods.findIndex((item) => item.id === period) }}>
-        {periods.map((item) => (
-          <label key={item.id}>
-            <input type="radio" name="period" checked={period === item.id} onChange={() => setPeriod(item.id)} />
-            {item.text}
-          </label>
-        ))}
-      </fieldset>
+      <div className="pallets-period">
+        <fieldset className="choice" aria-label="Period"
+          style={{ '--count': periods.length, '--chosen': periods.findIndex((item) => item.id === period) }}>
+          {periods.map((item) => (
+            <label key={item.id}>
+              <input type="radio" name="period" checked={period === item.id} onChange={() => setPeriod(item.id)} />
+              {item.text}
+            </label>
+          ))}
+        </fieldset>
+        {/* the report of the chosen type and period */}
+        <a className="button" href={`/api/get_pallets_pdf.php?type=${type}&${days(period)}`} target="_blank"><IconCom name="pdf" /> PDF report</a>
+      </div>
 
       <div className="dashboard-stats">
         <StatCard main title="Have now" value={sum('have')} icon="pallets" note={type ? shown[0].name : 'All the pallets'} />

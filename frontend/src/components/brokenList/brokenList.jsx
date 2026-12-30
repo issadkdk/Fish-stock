@@ -60,6 +60,7 @@ function BrokenList({ pallets, total, onCancelled }) {
               <small>{big.date}</small>
               <p>{big.note}</p>
               <div className="form-buttons">
+                <a className="button" href={'/api/get_broken_pallet_pdf.php?id=' + big.id} target="_blank"><IconCom name="pdf" /> PDF</a>
                 <CancelMovement id={big.id} text="Cancel this report" onCancelled={handleCancelled} />
               </div>
             </div>

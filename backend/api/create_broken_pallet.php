@@ -15,7 +15,8 @@ $date = $_POST['date'] ?? '';
 $description = trim(str_replace("\r\n", "\n", $_POST['description'] ?? '')); // a form sends 2 letters for a new line
 $file = $_FILES['photo'] ?? null;
 
-// 3. Check it. The type of the photo comes from the file itself, because its name can lie
+// 3. Check it. The type of the photo comes from the file itself, because its name can lie.
+//    The PDF opens the photo pixel by pixel, so it can't have too many of them
 $isDate = preg_match('/^(20\d\d)-(\d\d)-(\d\d)$/', $date, $day) && checkdate($day[2], $day[3], $day[1]);
 $info = $file && $file['size'] > 0 ? @getimagesize($file['tmp_name']) : false; // [width, height, ..., 'mime' => type]
 
@@ -25,6 +26,7 @@ elseif (!in_array($type, ['vessel', 'supply', 'room'], true)) $error = 'Choose t
 elseif (!$file || $file['error'] === UPLOAD_ERR_NO_FILE) $error = 'Add a photo of the broken pallet.';
 elseif ($file['size'] > 1000000 || $file['error'] === UPLOAD_ERR_INI_SIZE) $error = 'This photo is too big. Choose one under 1 MB.';
 elseif (!$info || $info['mime'] !== 'image/jpeg') $error = 'The photo must be a JPG picture.';
+elseif ($info[0] * $info[1] > 9000000) $error = 'This photo is too large. Choose one of 3000 x 3000 pixels at most.';
 elseif ($description === '') $error = 'Write what happened to the pallet.';
 elseif (mb_strlen($description) > 1000) $error = 'The description is too long, 1000 letters at most.';
 elseif (!$isDate || $date > date('Y-m-d')) $error = 'Choose a day, today or before.';
