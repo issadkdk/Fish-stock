@@ -16,6 +16,11 @@ if ($name === 'logo') {
 if ($name === 'background') {
     $image = db()->query('SELECT background AS data, background_type AS type FROM company')->fetch();
 }
+if ($name === 'pallet') { // the photo of a broken pallet: name=pallet&id=5
+    $stmt = db()->prepare('SELECT photo AS data, photo_type AS type FROM pallet_movements WHERE id = ?');
+    $stmt->execute([$_GET['id'] ?? 0]);
+    $image = $stmt->fetch();
+}
 
 if (!$image || !$image['data']) {
     http_response_code(404);

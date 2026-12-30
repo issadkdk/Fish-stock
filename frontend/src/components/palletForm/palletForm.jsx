@@ -20,6 +20,23 @@ const kinds = {
   count: { title: 'How many are really there', button: 'Save the count', saved: (pallets) => `Saved. You have ${pallets} now.` },
 }
 
+// 3 big choices, each one with how many we have. The form for a broken pallet uses them too
+export function PalletTypes({ types, type, onChoose }) {
+  return (
+    <fieldset className="pallet-types">
+      <legend>Type</legend>
+      {types.map((item) => (
+        <label key={item.id}>
+          <input type="radio" name="type" value={item.id} checked={type === item.id} required
+            onChange={() => onChoose(item.id)} />
+          {item.name}
+          <b>{item.have.toLocaleString('en')}</b>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
 // One form for 3 things: kind = in, out or count. A count is always today
 // types = [{ id: 'vessel', name: 'Vessel pallets', have: 60 }, ...] from get_pallets.php. chosen = the type of the page
 // onSaved = close the form and show our message. onRefused = the numbers changed, read them again
@@ -60,17 +77,7 @@ function PalletForm({ kind, types, chosen, onSaved, onRefused, onClose }) {
     <form className="section-form pallet-form" onSubmit={handleSubmit}>
       <h2>{title}</h2>
 
-      <fieldset className="pallet-types">
-        <legend>Type</legend>
-        {types.map((item) => (
-          <label key={item.id}>
-            <input type="radio" name="type" value={item.id} checked={type === item.id} required
-              onChange={() => setType(item.id)} />
-            {item.name}
-            <b>{item.have.toLocaleString('en')}</b>
-          </label>
-        ))}
-      </fieldset>
+      <PalletTypes types={types} type={type} onChoose={setType} />
 
       <div className="pallet-fields">
         <label className="field">

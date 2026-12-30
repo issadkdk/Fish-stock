@@ -47,7 +47,8 @@
   background: var(--blue);
 }
 
-.pallet-types label:has(:focus-visible) {
+.pallet-types label:has(:focus-visible),
+.broken-photo:has(:focus-visible) {
   outline: 3px solid var(--ink);
 }
 
@@ -58,8 +59,9 @@
   line-height: 1;
 }
 
-/* the real radio button covers the choice, and we don't see it */
-.pallet-types input {
+/* the real radio button covers the choice, and the field of the photo covers its place. We don't see them */
+.pallet-types input,
+.broken-photo input {
   position: absolute;
   inset: 0;
   width: 100%;

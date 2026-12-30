@@ -18,9 +18,9 @@ const change = ({ kind, pallets, counted }) => {
   return (pallets > 0 ? '+' : '') + number(pallets)
 }
 
-// The button that cancels a mistake. It asks first, and the movement stays in the history
+// The button that cancels a mistake. It asks first, and the movement stays in the history. The photos use it too
 // onCancelled = read the numbers again
-function CancelMovement({ id, onCancelled }) {
+export function CancelMovement({ id, text = 'Cancel', onCancelled }) {
   const [asking, setAsking] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -48,7 +48,7 @@ function CancelMovement({ id, onCancelled }) {
     setError('')
   }
 
-  if (!asking) return <button type="button" className="button" onClick={() => setAsking(true)}>Cancel</button>
+  if (!asking) return <button type="button" className="button" onClick={() => setAsking(true)}>{text}</button>
 
   return (
     <div className="cancel-ask">

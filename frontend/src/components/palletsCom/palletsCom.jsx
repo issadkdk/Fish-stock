@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import BrokenForm from '../brokenForm/brokenForm'
+import BrokenList from '../brokenList/brokenList'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
 import PalletForm from '../palletForm/palletForm'
@@ -31,13 +33,14 @@ const days = (period) => {
 
 // The pallets we put the fish on: how many we have of each type, and what happened to them
 function PalletsCom() {
-  const [data, setData] = useState(null) // { types, months, broken, movements, period }
+  const [data, setData] = useState(null) // { types, months, broken, movements, period, cracked }
   const [period, setPeriod] = useState('month')
   const [type, setType] = useState('') // the chosen type. '' = all
-  const [form, setForm] = useState('') // the open form: in, out or count
+  const [form, setForm] = useState('') // the open form: broken, in, out or count
   const [reads, setReads] = useState(0) // +1 = read the numbers again
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const cracked = useRef('') // the type that lost a pallet just now. Its stack shows it one time, with the new numbers
 
   useEffect(() => {
     let old = false // the period changed before the answer came
@@ -46,7 +49,9 @@ function PalletsCom() {
       .then((result) => {
         if (old) return
         setError(result.ok ? '' : result.error)
-        if (result.ok) setData({ ...result, period })
+        if (!result.ok) return
+        setData({ ...result, period, cracked: cracked.current })
+        cracked.current = ''
       })
       .catch(() => {
         if (!old) setError('No connection. Try again.')
@@ -59,8 +64,9 @@ function PalletsCom() {
   if (!data) return error ? <p className="message error" role="alert">{error}</p> : <LoadingCom />
 
   // Everything on the page is for the chosen type, or for the 3 types together
-  const { types, months, movements } = data
+  const { types, months } = data
   const shown = types.filter((item) => !type || item.id === type)
+  const ofType = (list) => list.filter((item) => !type || item.type === type)
   const sum = (key) => shown.reduce((total, item) => total + item[key], 0)
   const { note } = periods.find((item) => item.id === data.period)
   const broken = months.map((month) => ({ name: month.name, pallets: shown.reduce((total, item) => total + month[item.id], 0) }))
@@ -71,7 +77,8 @@ function PalletsCom() {
     setMessage('')
   }
 
-  const handleSaved = (text) => {
+  const handleSaved = (text, broken = '') => {
+    cracked.current = broken
     setForm('')
     setMessage(text)
     setReads(reads + 1)
@@ -98,7 +105,8 @@ function PalletsCom() {
     <div className="page pallets">
       <header>
         <div><h1>Pallets</h1></div>
-        <button className="button blue" onClick={() => handleOpen('in')}><IconCom name="plus" /> Add pallets</button>
+        <button className="button blue" onClick={() => handleOpen('broken')}><IconCom name="damage" /> Report broken</button>
+        <button className="button" onClick={() => handleOpen('in')}><IconCom name="plus" /> Add pallets</button>
         <button className="button" onClick={() => handleOpen('out')}><IconCom name="minus" /> Pallets out</button>
         <button className="button" onClick={() => handleOpen('count')}><IconCom name="count" /> Count</button>
       </header>
@@ -112,13 +120,18 @@ function PalletsCom() {
       {/* key: another button = a new empty form */}
       {form && (
         <div className="box" key={form}>
-          <PalletForm kind={form} types={types} chosen={type}
-            onSaved={handleSaved} onRefused={() => setReads(reads + 1)} onClose={() => setForm('')} />
+          {form === 'broken' ? (
+            <BrokenForm types={types} chosen={type}
+              onSaved={handleSaved} onRefused={() => setReads(reads + 1)} onClose={() => setForm('')} />
+          ) : (
+            <PalletForm kind={form} types={types} chosen={type}
+              onSaved={handleSaved} onRefused={() => setReads(reads + 1)} onClose={() => setForm('')} />
+          )}
         </div>
       )}
 
       <Suspense fallback={<LoadingCom />}>
-        <PalletView types={types} chosen={type} cards={cards} onChoose={handleChoose} />
+        <PalletView types={types} chosen={type} broken={data.cracked} cards={cards} onChoose={handleChoose} />
       </Suspense>
 
       <fieldset className="choice" aria-label="Period"
@@ -155,8 +168,8 @@ function PalletsCom() {
         )}
       </div>
 
-      <PalletsHistory movements={movements.filter((item) => !type || item.type === type)} total={sum('movements')}
-        onCancelled={() => setReads(reads + 1)} />
+      <BrokenList pallets={ofType(data.broken)} total={sum('broken')} onCancelled={() => setReads(reads + 1)} />
+      <PalletsHistory movements={ofType(data.movements)} total={sum('movements')} onCancelled={() => setReads(reads + 1)} />
     </div>
   )
 }

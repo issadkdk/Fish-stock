@@ -38,6 +38,7 @@ const icons = {
   grow: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   download: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14',
   pallets: 'M3 6.5h18v4H3zM5 10.5V15M9 10.5V15M15 10.5V15M19 10.5V15M3 15h18v3H3z',
+  camera: 'M3 8h4.5L9 5h6l1.5 3H21v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
 }
 
 function IconCom({ name }) {

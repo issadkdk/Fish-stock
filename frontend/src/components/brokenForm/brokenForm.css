@@ -1,0 +1,59 @@
+/* the photo on the left, the words on the right. The 3 types and the frame are in palletForm.css */
+.broken-fields {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 14px 16px;
+}
+
+/* the big place of the photo: press it, or drop a photo on it */
+.broken-photo {
+  position: relative;
+  display: grid;
+  grid-row: 1 / 3;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  min-height: 284px; /* the same with a photo and without it */
+  padding: 16px;
+  font-weight: 600;
+  color: var(--blue);
+  background: white;
+  border-radius: 25px;
+  box-shadow: inset 0 0 0 1px #6d90c8;
+}
+
+.broken-photo svg {
+  width: 44px;
+  height: 44px;
+}
+
+.broken-photo img {
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: 14px;
+  animation: come-up 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.broken-fields .field:has(textarea) {
+  display: flex;
+  flex-direction: column;
+}
+
+.broken-fields textarea {
+  flex: 1;
+  min-height: 130px;
+  padding: 13px 18px;
+  resize: none;
+}
+
+@media (max-width: 620px) {
+  .broken-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .broken-photo {
+    grid-row: auto;
+    min-height: 200px;
+  }
+}
