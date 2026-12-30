@@ -75,13 +75,44 @@ try {
     if ($change > 0) {
         $stmt = $pdo->prepare(
             'SELECT s.id FROM room_sections s JOIN rooms r ON r.id = s.room_id
-             WHERE s.id = ? AND s.archived_at IS NULL AND r.archived_at IS NULL LOCK IN SHARE MODE'
+             WHERE s.id = ? AND s.archived_at IS NULL AND r.archived_at IS NULL FOR UPDATE'
         );
         $stmt->execute([$section]);
         if (!$stmt->fetch()) throw new Exception('The section you chose is not there any more. Choose another one.');
     }
 
-    // 8. The cartons received, the cartons to sell and the section change together
+    // 8. The first cartons of this lot in this section: it can't have the same product with other dates.
+    // We look after the locks, so nobody can bring other goods there at the same time
+    if ($change > 0 && !$now) {
+        $stmt = $pdo->prepare(
+            'SELECT l.product_id, s.production_date, s.expiry_date
+             FROM stock_lots l JOIN shipments s ON s.id = l.shipment_id
+             WHERE l.id = ?'
+        );
+        $stmt->execute([$lotId]);
+        $goods = $stmt->fetch();
+        $stmt = $pdo->prepare(
+            'SELECT r.name AS room, rs.code, p.code AS product, s.production_date, s.expiry_date
+             FROM lot_locations ll
+             JOIN room_sections rs ON rs.id = ll.section_id
+             JOIN rooms r ON r.id = rs.room_id
+             JOIN stock_lots l ON l.id = ll.lot_id
+             JOIN products p ON p.id = l.product_id
+             JOIN shipments s ON s.id = l.shipment_id
+             WHERE ll.section_id = ? AND ll.cartons > 0 AND l.product_id = ?
+               AND (s.production_date <> ? OR s.expiry_date <> ?)
+             LIMIT 1'
+        );
+        $stmt->execute([$section, $goods['product_id'], $goods['production_date'], $goods['expiry_date']]);
+        $other = $stmt->fetch();
+        if ($other) {
+            $made = date('j M Y', strtotime($other['production_date']));
+            $expires = date('j M Y', strtotime($other['expiry_date']));
+            throw new Exception("Section {$other['code']} in {$other['room']} already has {$other['product']} with other dates (made $made, expires $expires). Choose another section.");
+        }
+    }
+
+    // 9. The cartons received, the cartons to sell and the section change together
     $pdo->prepare(
         'UPDATE stock_lots SET cartons_received = cartons_received + ?, cartons_left = cartons_left + ? WHERE id = ?'
     )->execute([$change, $change, $lotId]);

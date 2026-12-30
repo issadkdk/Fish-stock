@@ -91,6 +91,8 @@ foreach ($stmt->fetchAll() as $row) {
         'arrival' => date('j M Y', strtotime($row['arrival_date'])),
         'production' => date('j M Y', strtotime($row['production_date'])),
         'expiry' => date('j M Y', strtotime($row['expiry_date'])),
+        'production_date' => $row['production_date'], // the 2 dates again like 2026-12-25, to compare them
+        'expiry_date' => $row['expiry_date'],
         'days_left' => $row['days_left'],
     ];
 }

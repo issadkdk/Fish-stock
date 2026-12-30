@@ -14,6 +14,7 @@ const types = [
   { value: 'opening', text: 'Opening stock' },
 ]
 const today = () => new Date().toISOString().slice(0, 10) // Ghana time is UTC
+const show = (element) => element?.parentElement.scrollIntoView({ block: 'nearest' }) // an error and Save are never out of the screen
 
 // A UUID for each form. If the same save arrives twice, the database keeps only the first one.
 // crypto.randomUUID() does not exist on a phone over http
@@ -156,10 +157,12 @@ function ImportForm() {
                 onChange={(event) => change({ expiry: event.target.value })} required />
             </label>
           </div>
+          <p className="form-note">These dates are for all the products of this import. Other dates = a new import.</p>
         </div>
 
         {lines.map((line, index) => (
           <ImportLine key={line.key} line={line} number={index + 1} products={products}
+            production={form.production} expiry={form.expiry}
             onChange={(news) => changeLine(line.key, news)}
             onRemove={lines.length > 1 && (() => change({ lines: lines.filter((item) => item.key !== line.key) }))} />
         ))}
@@ -173,7 +176,7 @@ function ImportForm() {
         <StatCard title="Cartons in this import" value={cartons} icon="import" main
           note={`${tons.toLocaleString('en')} tons`} />
         {left > 0 && <p className="message warning">{left.toLocaleString('en')} cartons are not placed yet.</p>}
-        {error && <p className="message error" role="alert">{error}</p>}
+        {error && <p className="message error" role="alert" ref={show}>{error}</p>}
         <button className="button blue" disabled={saving}>{saving ? 'Saving...' : 'Save import'}</button>
       </aside>
 

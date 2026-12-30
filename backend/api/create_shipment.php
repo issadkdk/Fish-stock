@@ -118,7 +118,33 @@ try {
         $lots[$lot] = ['product_id' => $productId] + $line;
     }
 
-    // 8. The vessel: the one we have, or a new one
+    // 8. A section can't have the same product with other dates.
+    // We look after the locks, so nobody can bring other goods there at the same time
+    $stmt = $pdo->prepare(
+        'SELECT r.name AS room, rs.code, p.code AS product, s.production_date, s.expiry_date
+         FROM lot_locations ll
+         JOIN room_sections rs ON rs.id = ll.section_id
+         JOIN rooms r ON r.id = rs.room_id
+         JOIN stock_lots l ON l.id = ll.lot_id
+         JOIN products p ON p.id = l.product_id
+         JOIN shipments s ON s.id = l.shipment_id
+         WHERE ll.section_id = ? AND ll.cartons > 0 AND l.product_id = ?
+           AND (s.production_date <> ? OR s.expiry_date <> ?)
+         LIMIT 1'
+    );
+    foreach ($lots as $lot) {
+        foreach (array_keys($lot['places']) as $section) {
+            $stmt->execute([$section, $lot['product_id'], $production, $expiry]);
+            $other = $stmt->fetch();
+            if ($other) {
+                $made = date('j M Y', strtotime($other['production_date']));
+                $expires = date('j M Y', strtotime($other['expiry_date']));
+                throw new Exception("Section {$other['code']} in {$other['room']} already has {$other['product']} with other dates (made $made, expires $expires). Choose another section.");
+            }
+        }
+    }
+
+    // 9. The vessel: the one we have, or a new one
     $stmt = $pdo->prepare('SELECT id FROM vessels WHERE name = ?');
     $stmt->execute([$vessel]);
     $vesselId = $stmt->fetchColumn();
@@ -127,7 +153,7 @@ try {
         $vesselId = $pdo->lastInsertId();
     }
 
-    // 9. The shipment, its lots, and where each carton is
+    // 10. The shipment, its lots, and where each carton is
     $pdo->prepare(
         'INSERT INTO shipments (vessel_id, type, reference, arrival_date, production_date, expiry_date)
          VALUES (?, ?, ?, ?, ?, ?)'

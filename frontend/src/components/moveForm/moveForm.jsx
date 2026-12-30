@@ -13,7 +13,8 @@ const makeId = () =>
     .join('-')
 
 // Cartons go from this section to other ones, in the same room or in other rooms. The rest stays here
-// section = { id: 4, code: 'A', lots: [{ id: 1, product, vessel, kg, cartons }, ...] } from get_rooms.php
+// section = { id: 4, code: 'A', lots: [{ id: 1, product, vessel, kg, cartons, production_date, expiry_date }, ...] }
+//           from get_rooms.php
 // onSaved = close the form and show our message. onRefused = the numbers changed, read them again
 function MoveForm({ section, onSaved, onRefused, onClose }) {
   const { lots } = section
@@ -75,7 +76,9 @@ function MoveForm({ section, onSaved, onRefused, onClose }) {
         <button type="button" className="button" disabled={!lot} onClick={() => handleCartons(String(lot.cartons))}>All of them</button>
       </div>
 
-      <SectionPicker places={places} total={cartons} leaving={section.id} onChange={setPlaces} />
+      <SectionPicker places={places} total={cartons} leaving={section.id}
+        goods={lot && { product: lot.product, production: lot.production_date, expiry: lot.expiry_date }}
+        onChange={(news) => { setPlaces(news); setError('') }} />
 
       {error && <p className="message error" role="alert" ref={show}>{error}</p>}
       <div className="form-buttons">

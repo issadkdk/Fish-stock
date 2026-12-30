@@ -7,7 +7,8 @@ const weights = ['20', '27', '30']
 // One product of the import: what it is, how many cartons, and where they go.
 // line = { product: 'HM 25+ (50-60)', group: '', kg: '20', other: false, cartons: '620', places: [...] }
 // products = the products we have: [{ id: 1, code: 'HM 25+ (50-60)', species: 'HM 25+' }, ...]
-function ImportLine({ line, number, products, onChange, onRemove }) {
+// production, expiry = the dates of the import, the same for all its lines
+function ImportLine({ line, number, products, production, expiry, onChange, onRemove }) {
   const change = (news) => onChange({ ...line, ...news })
 
   const code = line.product.trim().toLowerCase()
@@ -84,7 +85,8 @@ function ImportLine({ line, number, products, onChange, onRemove }) {
         </p>
       </div>
 
-      <SectionPicker places={line.places} total={line.cartons} onChange={(places) => change({ places })} />
+      <SectionPicker places={line.places} total={line.cartons} goods={{ product: line.product, production, expiry }}
+        onChange={(places) => change({ places })} />
     </div>
   )
 }

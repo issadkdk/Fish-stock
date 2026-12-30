@@ -29,6 +29,7 @@
 
 .picker-refused {
   grid-column: 1 / -1;
+  scroll-margin-bottom: 16px; /* a little air under it when the page brings it up */
 }
 
 .picker-new {

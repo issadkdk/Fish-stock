@@ -78,7 +78,38 @@ try {
         }
     }
 
-    // 7. Out of the old section, into the new ones. The totals of the lot stay the same
+    // 7. A new section can't have the same product with other dates.
+    // We look after the locks, so nobody can bring other goods there at the same time
+    $stmt = $pdo->prepare(
+        'SELECT l.product_id, s.production_date, s.expiry_date
+         FROM stock_lots l JOIN shipments s ON s.id = l.shipment_id
+         WHERE l.id = ?'
+    );
+    $stmt->execute([$lotId]);
+    $goods = $stmt->fetch();
+    $stmt = $pdo->prepare(
+        'SELECT r.name AS room, rs.code, p.code AS product, s.production_date, s.expiry_date
+         FROM lot_locations ll
+         JOIN room_sections rs ON rs.id = ll.section_id
+         JOIN rooms r ON r.id = rs.room_id
+         JOIN stock_lots l ON l.id = ll.lot_id
+         JOIN products p ON p.id = l.product_id
+         JOIN shipments s ON s.id = l.shipment_id
+         WHERE ll.section_id = ? AND ll.cartons > 0 AND l.product_id = ?
+           AND (s.production_date <> ? OR s.expiry_date <> ?)
+         LIMIT 1'
+    );
+    foreach (array_keys($places) as $section) {
+        $stmt->execute([$section, $goods['product_id'], $goods['production_date'], $goods['expiry_date']]);
+        $other = $stmt->fetch();
+        if ($other) {
+            $made = date('j M Y', strtotime($other['production_date']));
+            $expires = date('j M Y', strtotime($other['expiry_date']));
+            throw new Exception("Section {$other['code']} in {$other['room']} already has {$other['product']} with other dates (made $made, expires $expires). Choose another section.");
+        }
+    }
+
+    // 8. Out of the old section, into the new ones. The totals of the lot stay the same
     $pdo->prepare('UPDATE lot_locations SET cartons = cartons - ? WHERE lot_id = ? AND section_id = ?')
         ->execute([$cartons, $lotId, $from]);
     $addPlace = $pdo->prepare(

@@ -11,12 +11,14 @@ import './sectionPicker.css'
 //        Without it we can choose any room, and we read them from the database.
 //        Then we can also open the plan of the room, press a section, or add a new one where we want
 // leaving = the id of the section that the cartons leave, in a move. They can't go there
-function SectionPicker({ places, onChange, total, from, leaving }) {
+// goods = what we put there: { product: 'HM 25+ (50-60)', production: '2026-01-01', expiry: '2028-01-01' }
+//         A section can't have the same product with other dates
+function SectionPicker({ places, onChange, total, from, leaving, goods }) {
   const [names, setNames] = useState(null) // all the rooms: [{ id: 1, name: 'Room 1' }, ...]
   const [read, setRead] = useState({}) // the rooms we chose, with their size and sections: { 1: {...}, 2: {...} }
   const [shown, setShown] = useState(null) // the place that has its plan open
   const [added, setAdded] = useState(null) // the new section on the plan, before we save it
-  const [refused, setRefused] = useState(null) // we pressed a section that can't be chosen: { index, text }
+  const [refused, setRefused] = useState(null) // we pressed a section that can't be chosen: { index, section: '4' }
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const rooms = from ?? names
@@ -29,8 +31,16 @@ function SectionPicker({ places, onChange, total, from, leaving }) {
       .catch(() => setError('No connection. Try again.'))
   }, [from])
 
-  const change = (index, news) =>
+  // On a phone the message of the pressed section can be under the screen
+  const note = useRef(null)
+  useEffect(() => {
+    note.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [refused])
+
+  const change = (index, news) => {
+    setRefused(null)
     onChange(places.map((place, item) => (item === index ? { ...place, ...news } : place)))
+  }
 
   // The last place gets the rest by itself: 1000 in all, 600 in the first place = 400 in the second
   const handleCartons = (index, cartons) => {
@@ -43,17 +53,24 @@ function SectionPicker({ places, onChange, total, from, leaving }) {
     onChange(news)
   }
 
+  // The section has this product with other dates. Without the product and its 2 dates, we can't know yet.
+  // While we write the year, the date is like 0202-01-01: it is not a date yet
+  const product = goods?.product.trim().toLowerCase()
+  const hasOtherDates = (section) => product && goods.production >= '2000' && goods.expiry >= '2000'
+    && section.lots.some((lot) => lot.product.trim().toLowerCase() === product
+      && (lot.production_date !== goods.production || lot.expiry_date !== goods.expiry))
+
   // Why this place can't take this section. Nothing = it can
   const whyNot = (section, index) => {
     if (section.id === leaving) return 'they are here now'
+    if (hasOtherDates(section)) return 'other dates'
     if (places.some((place, item) => item !== index && place.section === String(section.id))) return 'already chosen'
     return ''
   }
 
   const handleSection = (index, section) => {
-    const why = section?.id ? whyNot(section, index) : ''
-    setRefused(why ? { index, text: `Section ${section.code}: ${why}. Choose another one.` } : null)
-    if (!why) change(index, { section: String(section?.id ?? '') })
+    if (section?.id && whyNot(section, index)) return setRefused({ index, section: String(section.id) })
+    change(index, { section: String(section?.id ?? '') })
   }
 
   // A new section takes a moment to save, and we can write in the form in that time.
@@ -79,7 +96,6 @@ function SectionPicker({ places, onChange, total, from, leaving }) {
 
   const handleRoom = (index, room) => {
     change(index, { room, section: '' })
-    setRefused(null)
     if (shown === index) setAdded(null)
     if (!from && room) readRoom(room)
   }
@@ -125,6 +141,18 @@ function SectionPicker({ places, onChange, total, from, leaving }) {
 
   const sectionsOf = (room) =>
     (from ? from.find((item) => String(item.id) === room)?.sections : read[room]?.sections) ?? []
+  const sectionOf = (place, id) => sectionsOf(place.room).find((section) => String(section.id) === id)
+
+  // The message about one section of this place. Nothing = it is good
+  const problemOf = (place, index, id) => {
+    const section = sectionOf(place, id)
+    const why = section ? whyNot(section, index) : ''
+    if (why === 'other dates') return `Section ${section.code} already has this product with other dates. Choose another one.`
+    return why && `Section ${section.code}: ${why}. Choose another one.`
+  }
+  // Under a place: the section we pressed now, or the chosen one. The product or the dates can change after we chose it
+  const placeMessage = (place, index) =>
+    (refused?.index === index && problemOf(place, index, refused.section)) || problemOf(place, index, place.section)
 
   // only the cartons that have a section are placed
   const placed = places.reduce((sum, place) => sum + (place.section ? Number(place.cartons) : 0), 0)
@@ -184,8 +212,9 @@ function SectionPicker({ places, onChange, total, from, leaving }) {
           <label className="field">
             Section
             <select value={place.section} disabled={!place.room} required
-              onChange={(event) =>
-                handleSection(index, sectionsOf(place.room).find((section) => String(section.id) === event.target.value))}>
+              ref={(select) => { select?.setCustomValidity(problemOf(place, index, place.section)) }}
+              onFocus={() => !from && readRoom(place.room)} // another phone may have moved the goods
+              onChange={(event) => handleSection(index, sectionOf(place, event.target.value))}>
               <option value="">Choose</option>
               {sectionsOf(place.room).map((section) => {
                 const why = whyNot(section, index)
@@ -220,7 +249,11 @@ function SectionPicker({ places, onChange, total, from, leaving }) {
               {shown === index && drawPlan(place, index)}
             </div>
           )}
-          {refused?.index === index && <p className="message error picker-refused" role="alert">{refused.text}</p>}
+          {placeMessage(place, index) && (
+            <p className="message error picker-refused" role="alert" ref={refused?.index === index ? note : null}>
+              {placeMessage(place, index)}
+            </p>
+          )}
         </div>
       ))}
       {message}
