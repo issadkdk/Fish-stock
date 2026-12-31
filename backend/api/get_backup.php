@@ -6,7 +6,25 @@ session_write_close(); // the app does not wait for the end of this download
 // To use it: make a new empty database, and import the file in it
 $pdo = db();
 $pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT'); // all the tables like they are now, also if someone saves a sale
-$tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+
+// How to make each table, and the other tables that it points to (its foreign keys).
+// They are read here and not from information_schema, because the free host can refuse it
+$create = $pointsTo = [];
+foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
+    $create[$table] = $pdo->query("SHOW CREATE TABLE `$table`")->fetch()['Create Table'];
+    preg_match_all('/REFERENCES `(.+?)`/', $create[$table], $found);
+    $pointsTo[$table] = array_diff($found[1], [$table]);
+}
+
+// The order in the file: each table after the tables that it points to, because phpMyAdmin can check the foreign keys
+$tables = [];
+$waiting = array_keys($create);
+while ($waiting) {
+    $ready = array_filter($waiting, fn ($table) => !array_intersect($pointsTo[$table], $waiting));
+    if (!$ready) $ready = [reset($waiting)]; // two tables point to each other: take one, so the loop always ends
+    $tables = array_merge($tables, $ready);
+    $waiting = array_diff($waiting, $ready);
+}
 
 header('Content-Type: application/sql');
 header('Content-Disposition: attachment; filename="fish-stock-' . date('Y-m-d') . '.sql"');
@@ -16,7 +34,7 @@ echo "SET NAMES utf8mb4;\nSET time_zone = '+00:00';\nSET FOREIGN_KEY_CHECKS = 0;
 
 // 1. The tables
 foreach ($tables as $table) {
-    echo $pdo->query("SHOW CREATE TABLE `$table`")->fetch()['Create Table'], ";\n\n";
+    echo $create[$table], ";\n\n";
 }
 
 // 2. Read the rows one by one, so a big table does not fill the memory (this setting has a new name since PHP 8.4)
