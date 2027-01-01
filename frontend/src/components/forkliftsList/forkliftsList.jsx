@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
+import DayReport from '../dayReport/dayReport'
 import ForkliftForm from '../forkliftForm/forkliftForm'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
@@ -130,6 +131,10 @@ function ForkliftsList({ fuel, tabs }) {
               </li>
             ))}
           </ul>
+        )}
+
+        {forklifts && (
+          <DayReport title={(fuel === 'gas' ? 'Gas' : 'Diesel') + ' forklifts, daily report'} path="/api/get_forklifts_day_pdf.php" values={{ fuel }} />
         )}
 
         {archived.length > 0 && (

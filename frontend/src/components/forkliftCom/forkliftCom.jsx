@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import DayReport from '../dayReport/dayReport'
 import ForkliftForm from '../forkliftForm/forkliftForm'
 import { ForkliftPlace, OilLabel } from '../forkliftsList/forkliftsList'
 import IconCom from '../iconCom/iconCom'
@@ -197,6 +198,8 @@ function ForkliftCom() {
                 )}
               </div>
             )}
+
+            <DayReport title="This forklift, daily report" path="/api/get_forklifts_day_pdf.php" values={{ id }} />
 
             <div className="forklift-period">
               <fieldset className="choice" aria-label="Period"

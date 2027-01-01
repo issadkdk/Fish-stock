@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import DayReport from '../dayReport/dayReport'
 import IconCom from '../iconCom/iconCom'
 import '../roomForm/roomForm.css'
 import '../importForm/importForm.css'
@@ -77,75 +78,79 @@ function TemperatureLog({ room, onSaved }) {
   }
 
   return (
-    <div className="box">
-      <h2>{form.id ? 'Fix this reading' : 'Temperature'}</h2>
+    <>
+      <div className="box">
+        <h2>{form.id ? 'Fix this reading' : 'Temperature'}</h2>
 
-      <form className="temperature-form" onSubmit={handleSubmit}>
-        <label className="field">
-          Day
-          <input type="date" value={form.date} max={today()} min="2000-01-01" required
-            onChange={(event) => change({ date: event.target.value })} />
-        </label>
-        <fieldset className="choice" style={{ '--count': 2, '--chosen': form.part === 'morning' ? 0 : 1 }}>
-          <legend>When</legend>
-          {parts.map((part) => (
-            <label key={part.value}>
-              <input type="radio" name="part" checked={form.part === part.value} onChange={() => change({ part: part.value })} />
-              {part.text}
-            </label>
-          ))}
-        </fieldset>
-        <label className="field">
-          Temperature, °C
-          <input inputMode="decimal" pattern="-?[0-9]{1,2}([.,][0-9])?" title="From -60 to 30, like -19.5" autoComplete="off" required
-            ref={field} value={form.temp} onChange={(event) => change({ temp: event.target.value })} />
-        </label>
-        <label className="field">
-          Note
-          <input value={form.note} maxLength="255" placeholder="If you want" autoComplete="off"
-            onChange={(event) => change({ note: event.target.value })} />
-        </label>
-
-        {message && <p className="message" role="status">{message}</p>}
-        {error && <p className="message error" role="alert" ref={show}>{error}</p>}
-        <div className="form-buttons">
-          <button className="button blue" disabled={saving}>{saving ? 'Saving...' : 'Save reading'}</button>
-          {form.id && <button type="button" className="button" onClick={() => change(emptyForm())} disabled={saving}>Cancel</button>}
-        </div>
-      </form>
-
-      {!days && !error && <p className="box-empty">Reading the last days...</p>}
-      {days?.length === 0 && <p className="box-empty">No reading yet. Write the first one above.</p>}
-      {days?.length > 0 && (
-        <table className="stock">
-          <thead>
-            <tr>
-              <th>Last days</th>
-              <th>Morning</th>
-              <th>Evening</th>
-            </tr>
-          </thead>
-          <tbody>
-            {days.map((day) => (
-              <tr key={day.date}>
-                <td>{day.day}</td>
-                {parts.map(({ value }) => (
-                  <td key={value}>
-                    {day[value] ? (
-                      <button type="button" className="temperature" onClick={() => handleFix(day, value)}
-                        aria-label={`Fix ${day[value].temp.toFixed(1)} °C, ${value} of ${day.day}`}>
-                        {day[value].temp.toFixed(1)} °C <IconCom name="edit" />
-                      </button>
-                    ) : <span className="temperature">No reading</span>}
-                    {day[value]?.note && <small>{day[value].note}</small>}
-                  </td>
-                ))}
-              </tr>
+        <form className="temperature-form" onSubmit={handleSubmit}>
+          <label className="field">
+            Day
+            <input type="date" value={form.date} max={today()} min="2000-01-01" required
+              onChange={(event) => change({ date: event.target.value })} />
+          </label>
+          <fieldset className="choice" style={{ '--count': 2, '--chosen': form.part === 'morning' ? 0 : 1 }}>
+            <legend>When</legend>
+            {parts.map((part) => (
+              <label key={part.value}>
+                <input type="radio" name="part" checked={form.part === part.value} onChange={() => change({ part: part.value })} />
+                {part.text}
+              </label>
             ))}
-          </tbody>
-        </table>
-      )}
-    </div>
+          </fieldset>
+          <label className="field">
+            Temperature, °C
+            <input inputMode="decimal" pattern="-?[0-9]{1,2}([.,][0-9])?" title="From -60 to 30, like -19.5" autoComplete="off" required
+              ref={field} value={form.temp} onChange={(event) => change({ temp: event.target.value })} />
+          </label>
+          <label className="field">
+            Note
+            <input value={form.note} maxLength="255" placeholder="If you want" autoComplete="off"
+              onChange={(event) => change({ note: event.target.value })} />
+          </label>
+
+          {message && <p className="message" role="status">{message}</p>}
+          {error && <p className="message error" role="alert" ref={show}>{error}</p>}
+          <div className="form-buttons">
+            <button className="button blue" disabled={saving}>{saving ? 'Saving...' : 'Save reading'}</button>
+            {form.id && <button type="button" className="button" onClick={() => change(emptyForm())} disabled={saving}>Cancel</button>}
+          </div>
+        </form>
+
+        {!days && !error && <p className="box-empty">Reading the last days...</p>}
+        {days?.length === 0 && <p className="box-empty">No reading yet. Write the first one above.</p>}
+        {days?.length > 0 && (
+          <table className="stock">
+            <thead>
+              <tr>
+                <th>Last days</th>
+                <th>Morning</th>
+                <th>Evening</th>
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((day) => (
+                <tr key={day.date}>
+                  <td>{day.day}</td>
+                  {parts.map(({ value }) => (
+                    <td key={value}>
+                      {day[value] ? (
+                        <button type="button" className="temperature" onClick={() => handleFix(day, value)}
+                          aria-label={`Fix ${day[value].temp.toFixed(1)} °C, ${value} of ${day.day}`}>
+                          {day[value].temp.toFixed(1)} °C <IconCom name="edit" />
+                        </button>
+                      ) : <span className="temperature">No reading</span>}
+                      {day[value]?.note && <small>{day[value].note}</small>}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <DayReport title="Temperature, daily report" path="/api/get_temperatures_day_pdf.php" values={{ room }} />
+    </>
   )
 }
 

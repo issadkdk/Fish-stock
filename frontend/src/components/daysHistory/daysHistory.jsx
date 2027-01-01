@@ -11,7 +11,17 @@ import './daysHistory.css'
 const today = () => new Date().toISOString().slice(0, 10) // Ghana time = UTC
 const number = (value) => value.toLocaleString('en')
 
-// The days, the newest first. Each day has its numbers and its 2 PDFs
+// The PDFs of a day. One with a section shows only if something was done in this section on this day
+const pdfs = [
+  { text: 'Fish', file: 'get_day_pdf.php?' },
+  { text: 'Stock PDF', file: 'get_stock_pdf.php?' },
+  { text: 'Pallets', file: 'get_pallets_day_pdf.php?', section: 'pallets' },
+  { text: 'Diesel', file: 'get_forklifts_day_pdf.php?fuel=diesel&', section: 'diesel' },
+  { text: 'Gas', file: 'get_forklifts_day_pdf.php?fuel=gas&', section: 'gas' },
+  { text: 'Temperature', file: 'get_temperatures_day_pdf.php?', section: 'temperature' },
+]
+
+// The days, the newest first. Each day has its numbers and its PDFs
 function DaysHistory({ tabs }) {
   const [date, setDate] = useState('') // '' = all the days
   const [data, setData] = useState(null) // { days, date }
@@ -75,16 +85,16 @@ function DaysHistory({ tabs }) {
                   <div><dt>Closing stock</dt><dd>{number(day.closing)}</dd></div>
                 </dl>
                 <div className="day-pdfs">
-                  <a className="button" href={'/api/get_day_pdf.php?date=' + day.date} target="_blank"
-                    aria-label={'Daily report, ' + day.day}><IconCom name="pdf" /> Daily report</a>
-                  <a className="button" href={'/api/get_stock_pdf.php?date=' + day.date} target="_blank"
-                    aria-label={'Stock PDF, ' + day.day}><IconCom name="pdf" /> Stock PDF</a>
+                  {pdfs.filter((pdf) => !pdf.section || day.sections.includes(pdf.section)).map((pdf) => (
+                    <a key={pdf.text} className="button" href={`/api/${pdf.file}date=${day.date}`} target="_blank"
+                      aria-label={pdf.text + ', ' + day.day}><IconCom name="pdf" /> {pdf.text}</a>
+                  ))}
                 </div>
               </li>
             ))}
           </ul>
           {!data.date && days.length === 1 && (
-            <p className="box-empty" role="status">No other day yet. Each day with an import, a sale or a change comes here.</p>
+            <p className="box-empty" role="status">No other day yet. Each day when something is done comes here.</p>
           )}
         </div>
       )}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import BrokenForm from '../brokenForm/brokenForm'
 import BrokenList from '../brokenList/brokenList'
+import DayReport from '../dayReport/dayReport'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
 import PalletForm from '../palletForm/palletForm'
@@ -69,6 +70,7 @@ function PalletsCom() {
   const ofType = (list) => list.filter((item) => !type || item.type === type)
   const sum = (key) => shown.reduce((total, item) => total + item[key], 0)
   const { note } = periods.find((item) => item.id === data.period)
+  const name = type ? shown[0].name : 'All the pallets'
   const broken = months.map((month) => ({ name: month.name, pallets: shown.reduce((total, item) => total + month[item.id], 0) }))
   const biggest = Math.max(...broken.map((month) => month.pallets))
 
@@ -134,6 +136,8 @@ function PalletsCom() {
         <PalletView types={types} chosen={type} broken={data.cracked} cards={cards} onChoose={handleChoose} />
       </Suspense>
 
+      <DayReport title={name + ', daily report'} path="/api/get_pallets_day_pdf.php" values={{ type }} />
+
       <div className="pallets-period">
         <fieldset className="choice" aria-label="Period"
           style={{ '--count': periods.length, '--chosen': periods.findIndex((item) => item.id === period) }}>
@@ -149,7 +153,7 @@ function PalletsCom() {
       </div>
 
       <div className="dashboard-stats">
-        <StatCard main title="Have now" value={sum('have')} icon="pallets" note={type ? shown[0].name : 'All the pallets'} />
+        <StatCard main title="Have now" value={sum('have')} icon="pallets" note={name} />
         <StatCard title="Came in" value={sum('in')} icon="plus" note={note} />
         <StatCard title="Went out" value={sum('out')} icon="minus" note={note} />
         <StatCard title="Broken" value={sum('broken')} icon="damage" note={note} />

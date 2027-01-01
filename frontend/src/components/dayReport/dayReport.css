@@ -1,0 +1,31 @@
+/* the title | the day with its button. When there is no place for both, the title goes on its own line */
+.day-report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.day-report h2 {
+  flex: 99 1 280px; /* it takes the empty place, so the day stays small */
+  margin: 0;
+}
+
+.day-report div {
+  display: flex;
+  flex: 1 1 340px;
+  align-items: end;
+  gap: 12px;
+}
+
+.day-report .field {
+  flex: 1;
+}
+
+/* the button goes under the day */
+@media (max-width: 500px) {
+  .day-report div {
+    display: grid;
+    align-items: stretch;
+  }
+}
