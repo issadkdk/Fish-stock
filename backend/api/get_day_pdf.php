@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
-// 1. The day we ask about: /api/get_day_pdf.php?date=2026-12-25. It is a real day
+// 1. The fish of one day, and nothing else: /api/get_day_pdf.php?date=2026-12-25. It is a real day
 $date = $_GET['date'] ?? '';
 $isDate = preg_match('/^(20\d\d)-(\d\d)-(\d\d)$/', $date, $part) && checkdate($part[2], $part[3], $part[1]);
 
@@ -90,7 +90,27 @@ $stmt = db()->prepare(
 $stmt->execute([$date]);
 $pickups = $stmt->fetchAll();
 
-// 6. Damage, count and corrections, all from the movements. A fixed direct sale writes 2 movements,
+// 6. What was moved from one section to another
+$stmt = db()->prepare(
+    "SELECT p.code AS product, v.name AS vessel, m.cartons,
+            CONCAT(fr.name, ', ', fs.code, IF(fs.archived_at IS NULL, '', ' (archived)')) AS from_place,
+            CONCAT(tr.name, ', ', ts.code, IF(ts.archived_at IS NULL, '', ' (archived)')) AS to_place
+     FROM stock_movements m
+     JOIN stock_lots l ON l.id = m.lot_id
+     JOIN products p ON p.id = l.product_id
+     JOIN shipments sh ON sh.id = l.shipment_id
+     JOIN vessels v ON v.id = sh.vessel_id
+     JOIN room_sections fs ON fs.id = m.from_section_id
+     JOIN rooms fr ON fr.id = fs.room_id
+     JOIN room_sections ts ON ts.id = m.to_section_id
+     JOIN rooms tr ON tr.id = ts.room_id
+     WHERE m.movement_date = ? AND m.type = 'move'
+     ORDER BY m.id"
+);
+$stmt->execute([$date]);
+$moves = $stmt->fetchAll();
+
+// 7. Damage, count and corrections, all from the movements. A fixed direct sale writes 2 movements,
 //    the sale and its pickup, so we show the sale only
 $stmt = db()->prepare(
     "SELECT m.type, m.cartons, m.to_section_id, m.reason, m.old_cartons, m.new_cartons, m.sale_item_id, m.pickup_id,
@@ -119,20 +139,20 @@ $movements = $stmt->fetchAll();
 
 $company = db()->query('SELECT name, email, phone, address, logo, logo_type FROM company')->fetch();
 
-// 7. How we write a text (nobody can put HTML in the page), a number like 1,240 or 67.5,
+// 8. How we write a text (nobody can put HTML in the page), a number like 1,240 or 67.5,
 //    tons with all their decimals, and a product with its vessel under it
 $text = fn ($value) => htmlspecialchars($value ?? '');
 $number = fn ($value, $decimals = 2) => rtrim(rtrim(number_format($value, $decimals), '0'), '.');
 $tons = fn ($kg) => $number($kg / 1000, 5);
 $product = fn ($row) => "<b>{$text($row['product'])}</b><br><small>{$text($row['vessel'])}</small>";
 
-// A table: its titles with their widths (the last $right columns are numbers), its lines, and its total line.
-// The titles come again on each page
-$table = function ($titles, $right, $lines, $total = null) {
-    if (!$lines) return '<p>Nothing on this day.</p>';
+// One part: its name, the titles of its table with their widths (the last $right columns are numbers), its lines, and its total.
+// The titles come again on each page. Nothing happened = the part does not show
+$table = function ($name, $titles, $right, $lines, $total = null) {
+    if (!$lines) return '';
     if ($total) $lines[] = $total;
     $words = count($titles) - $right;
-    $html = '<table class="lines"><thead><tr>';
+    $html = "<h2>$name</h2><table class=\"lines\"><thead><tr>";
     foreach (array_keys($titles) as $i => $title) {
         $html .= "<th width=\"$titles[$title]%\"" . ($i < $words ? '' : ' class="n"') . ">$title</th>";
     }
@@ -145,7 +165,7 @@ $table = function ($titles, $right, $lines, $total = null) {
     return $html . '</tbody></table>';
 };
 
-// 8. The company stock. Opening + in - sold + fixed = closing
+// 9. The company stock. Opening + in - sold + fixed = closing
 $lines = [];
 $sum = ['opening' => 0, 'in' => 0, 'sold' => 0, 'fixed' => 0, 'closing' => 0, 'kg' => 0, 'rooms' => 0];
 foreach ($lots as $lot) {
@@ -165,13 +185,16 @@ foreach ($lots as $lot) {
         $number($lot['sold_day']), $number($lot['fixed_day']), $number($closing)];
 }
 $stock = $table(
+    'Company stock',
     ['Product' => 29, 'Carton kg' => 12, 'Opening' => 12, 'In' => 10, 'Sold' => 10, 'Damage and count' => 15, 'Closing' => 12],
     6,
     $lines,
     ['Total', '', $number($sum['opening']), $number($sum['in']), $number($sum['sold']), $number($sum['fixed']), $number($sum['closing'])]
 );
 
-// 9. The other parts
+if ($stock) $stock .= "<p><b>Closing tons: {$tons($sum['kg'])}</b></p>";
+
+// 10. The other parts
 $lines = [];
 $cartons = 0;
 $kg = 0;
@@ -181,7 +204,8 @@ foreach ($imports as $row) {
     $lines[] = ["#{$row['id']}" . ($row['type'] === 'opening' ? '<br><small>Opening stock</small>' : ''), $text($row['vessel']),
         $text($row['product']), $number($row['carton_kg']), $number($row['cartons']), $tons($row['cartons'] * $row['carton_kg'])];
 }
-$came = $table(
+$parts = $table(
+    'What came in',
     ['Import' => 17, 'Vessel' => 22, 'Product' => 23, 'Carton kg' => 12, 'Cartons' => 12, 'Tons' => 14],
     3,
     $lines,
@@ -197,7 +221,8 @@ foreach ($sales as $row) {
     $lines[] = ["#{$row['id']}", $text($row['customer']), $row['sale_type'] === 'direct' ? 'Direct' : 'Reserved', $product($row),
         $number($row['carton_kg']), $number($row['cartons']), $tons($row['cartons'] * $row['carton_kg'])];
 }
-$sold = $table(
+$parts .= $table(
+    'What was sold',
     ['Sale' => 9, 'Customer' => 20, 'Type' => 12, 'Product' => 22, 'Carton kg' => 12, 'Cartons' => 11, 'Tons' => 14],
     3,
     $lines,
@@ -211,11 +236,26 @@ foreach ($pickups as $row) {
     $lines[] = [$text($row['customer']), "#{$row['id']}", $text($row['product']), $text($row['room']),
         $text($row['section']), $number($row['cartons'])];
 }
-$collected = $table(
+$parts .= $table(
+    'Collected from the reserved cartons',
     ['Customer' => 25, 'Sale' => 9, 'Product' => 23, 'Room' => 16, 'Section' => 15, 'Cartons' => 12],
     1,
     $lines,
     ['Total', '', '', '', '', $number($cartons)]
+);
+
+$lines = [];
+$cartons = 0;
+foreach ($moves as $row) {
+    $cartons += $row['cartons'];
+    $lines[] = [$product($row), $text($row['from_place']), $text($row['to_place']), $number($row['cartons'])];
+}
+$parts .= $table(
+    'Moved between sections',
+    ['Product' => 34, 'From' => 27, 'To' => 27, 'Cartons' => 12],
+    1,
+    $lines,
+    ['Total', '', '', $number($cartons)]
 );
 
 $fixes = [];
@@ -233,16 +273,22 @@ foreach ($movements as $row) {
     $fixes[] = [$damage ? 'Damage' : 'Count', $product($row), $text($row['place']), $text($reason),
         $row['to_section_id'] ? '+' . $number($row['cartons']) : '-' . $number($row['cartons'])];
 }
-$fixed = $table(
+$parts .= $table(
+    'Damage and count',
     ['Type' => 12, 'Product' => 24, 'Place' => 20, 'Reason' => 32, 'Cartons' => 12],
     1,
     $fixes,
     ['Total', '', '', '', $number($sum['fixed'])]
 );
-$corrected = $table(['What' => 28, 'Product' => 23, 'Reason' => 21, 'Old number' => 14, 'New number' => 14], 2, $corrections);
-$note = $corrections ? '<p>Only a note. The numbers above are already right.</p>' : '';
+$parts .= $table(
+    'Corrections written on this day <small>Only a note. The numbers above are already right.</small>',
+    ['What' => 28, 'Product' => 23, 'Reason' => 21, 'Old number' => 14, 'New number' => 14],
+    2,
+    $corrections
+);
+$quiet = $parts ? '' : '<p>Nothing was done on this day.</p>';
 
-// 10. The page. The logo is written inside it, so dompdf never opens another file
+// 11. The page. The logo is written inside it, so dompdf never opens another file
 $logo = $company['logo']
     ? "<td class=\"logo\"><img src=\"data:{$text($company['logo_type'])};base64," . base64_encode($company['logo']) . '"></td>'
     : '';
@@ -254,7 +300,7 @@ $html = <<<HTML
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Daily report</title>
+<title>Fish stock, daily report</title>
 <style>
     @page { margin: 44px 48px; }
     body { font-family: Helvetica, 'DejaVu Sans'; font-size: 13px; color: #14171c; }
@@ -267,15 +313,21 @@ $html = <<<HTML
     .company b { font-size: 21px; }
     .company .contact { font-size: 11px; text-align: right; color: #3f4a5e; }
     h1 { margin: 26px 0 4px; font-size: 30px; }
-    h2 { margin: 26px 0 10px; font-size: 18px; page-break-after: avoid; }
-    .day { margin: 0; font-size: 15px; }
-    .lines th { padding: 8px 6px; color: white; background: #2b6cd4; }
-    .lines td { padding: 7px 6px; border-bottom: 1px solid #c5dafa; overflow-wrap: anywhere; }
+    .day { margin: 0 0 22px; font-size: 15px; }
+    .boxes { table-layout: fixed; }
+    .boxes td { padding: 12px 16px 15px; background: #e8f0fd; }
+    .boxes td + td { border-left: 10px solid white; }
+    .boxes small { font-size: 12px; }
+    .boxes b { font-size: 22px; }
+    h2 { margin: 32px 0 14px; font-size: 20px; page-break-after: avoid; }
+    h2 small { margin-left: 8px; font-weight: normal; }
+    .lines { border-collapse: separate; border-spacing: 0; } /* dompdf needs less memory for a long table like this */
+    .lines th { padding: 9px 8px; color: white; background: #2b6cd4; }
+    .lines td { padding: 8px; border-bottom: 1px solid #c5dafa; overflow-wrap: anywhere; }
     .lines .n { text-align: right; }
+    .lines td.n { white-space: nowrap; } /* a number never goes on 2 lines */
+    .lines tbody tr:first-child, .total { page-break-before: avoid; } /* the titles and the total are never alone on a page */
     .lines .total td { font-size: 14px; font-weight: bold; background: #e8f0fd; }
-    .end { margin-top: 18px; }
-    .end td { width: 33%; padding: 10px 12px; background: #e8f0fd; }
-    .end b { font-size: 21px; }
 </style>
 </head>
 <body>
@@ -283,14 +335,10 @@ $html = <<<HTML
         <tr>$logo<td><b>{$text($company['name'])}</b></td><td class="contact">$contact</td></tr>
     </table>
 
-    <h1>Daily report</h1>
+    <h1>Fish stock, daily report</h1>
     <p class="day">$day</p>
 
-    <h2>Company stock</h2>
-    $stock
-    <p><b>Closing tons: {$tons($sum['kg'])}</b></p>
-
-    <table class="end">
+    <table class="boxes">
         <tr>
             <td><small>Company stock</small><br><b>{$number($sum['closing'])}</b></td>
             <td><small>Reserved for customers</small><br><b>{$number($sum['rooms'] - $sum['closing'])}</b></td>
@@ -298,22 +346,14 @@ $html = <<<HTML
         </tr>
     </table>
 
-    <h2>What came in</h2>
-    $came
-    <h2>What was sold</h2>
-    $sold
-    <h2>Collected from the reserved cartons</h2>
-    $collected
-    <h2>Damage and count</h2>
-    $fixed
-    <h2>Corrections written on this day</h2>
-    $note
-    $corrected
+    $quiet
+    $stock
+    $parts
 </body>
 </html>
 HTML;
 
-// 11. Make the PDF now and send it to the browser. It is never saved as a file
+// 12. Make the PDF now and send it to the browser. It is never saved as a file
 $pdf = new Dompdf\Dompdf(['isRemoteEnabled' => false, 'defaultPaperSize' => 'a4']);
 $pdf->loadHtml($html);
 $pdf->render();
