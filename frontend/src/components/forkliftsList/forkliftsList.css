@@ -1,0 +1,170 @@
+/* The words on the left, and the machine on the right. It stays on the screen while we go down.
+   The page of one forklift uses this frame too */
+.forklifts {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 4fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.forklift-place {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  grid-row: 1 / 3;
+  grid-column: 2;
+  place-items: center;
+  height: calc(100vh - 82px);
+  min-height: 420px;
+  overflow: hidden; /* for an old phone */
+  overflow: clip;
+  background: radial-gradient(70% 62% at 50% 60%, #ffffff 30%, #f1f6fe 70%, #dce8fa);
+  border: 1px solid white;
+  border-radius: 28px;
+  box-shadow: 0 14px 34px rgba(28, 78, 163, 0.14);
+  animation: come-up 0.7s 0.1s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+}
+
+.forklift-place > svg {
+  width: 62%;
+  height: auto;
+  color: var(--blue-light);
+}
+
+/* one forklift on a line: its name, and 3 things about it */
+.forklift-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.forklift-cards a {
+  display: grid;
+  align-content: start;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.35s ease-out;
+}
+
+.forklift-cards a:hover {
+  transform: translateY(-5px);
+}
+
+.forklift-cards h2 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.forklift-cards small {
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.forklift-cards dl {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  align-items: end; /* on a phone some titles have 2 lines, and the numbers stay level */
+  gap: 10px;
+  margin: 18px 0 0;
+}
+
+.forklift-cards dt {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.forklift-cards dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.forklift-cards .broken dd {
+  color: var(--expired);
+}
+
+/* the archived ones are closed until we press */
+.forklifts-archived summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: -11px 0;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 12px;
+}
+
+.forklifts-archived summary::-webkit-details-marker {
+  display: none;
+}
+
+.forklifts-archived summary svg {
+  transform: rotate(-90deg);
+  transition: transform 0.35s ease-out;
+}
+
+.forklifts-archived[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.forklifts-archived ul {
+  margin-top: 18px;
+  animation: come-up 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.forklifts-archived a {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  min-width: 0;
+  min-height: 48px;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.forklifts-archived small {
+  font-weight: 400;
+}
+
+/* on a phone the machine is on top, and the words under it */
+@media (max-width: 1150px) {
+  .forklifts {
+    grid-template: auto / minmax(0, 1fr);
+  }
+
+  .forklift-place {
+    position: relative;
+    top: 0;
+    grid-row: auto;
+    grid-column: auto;
+    height: 46vh;
+    min-height: 300px;
+  }
+}
+
+@media (max-width: 500px) {
+  .forklifts {
+    gap: 12px;
+  }
+
+  .forklift-place {
+    border-radius: 24px;
+  }
+
+  .forklift-place > svg {
+    width: auto;
+    height: 70%;
+  }
+}

@@ -21,10 +21,16 @@ import DaysHistory from './components/daysHistory/daysHistory'
 import StockCheck from './components/stockCheck/stockCheck'
 import SettingsCom from './components/settingsCom/settingsCom'
 import PalletsCom from './components/palletsCom/palletsCom'
+import ForkliftsList from './components/forkliftsList/forkliftsList'
+import ForkliftCom from './components/forkliftCom/forkliftCom'
 
 const saleTabs = [
   { to: '/sale', text: 'New sale' },
   { to: '/sale/reserved', text: 'Reserved' },
+]
+const forkliftTabs = [
+  { to: '/forklifts', text: 'Diesel' },
+  { to: '/forklifts/gas', text: 'Gas' },
 ]
 const historyTabs = [
   { to: '/history', text: 'Imports' },
@@ -50,6 +56,9 @@ function App() {
           <Route path="/rooms/count" element={<StockCount />} />
           <Route path="/rooms/:id" element={<RoomCom />} />
           <Route path="/pallets" element={<PalletsCom />} />
+          <Route path="/forklifts" element={<ForkliftsList fuel="diesel" tabs={forkliftTabs} />} />
+          <Route path="/forklifts/gas" element={<ForkliftsList fuel="gas" tabs={forkliftTabs} />} />
+          <Route path="/forklifts/:id" element={<ForkliftCom />} />
           <Route path="/import" element={<ImportForm />} />
           <Route path="/sale" element={<SaleForm tabs={saleTabs} />} />
           <Route path="/sale/reserved" element={<ReservedList tabs={saleTabs} />} />

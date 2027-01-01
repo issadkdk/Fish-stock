@@ -1,0 +1,34 @@
+/* the form is alone in its box, and the box comes up already. The forms of the records use this file too */
+.forklift-form {
+  margin: 0;
+  padding: 0;
+  border: none;
+  animation: none;
+}
+
+.box .forklift-form h2 {
+  margin: 0;
+}
+
+/* the name | the type and the model | the oil */
+.forklift-form .field:first-child {
+  grid-column: 1 / -1;
+}
+
+.forklift-form .choice {
+  grid-column: auto;
+  margin-top: 28px;
+}
+
+.forklift-form .choice legend {
+  top: -28px;
+}
+
+.forklift-form .choice:disabled {
+  opacity: 0.6;
+}
+
+/* the last oil change comes only when we write the days */
+.forklift-form .field:has([name='oil_from']) {
+  animation: come-up 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
