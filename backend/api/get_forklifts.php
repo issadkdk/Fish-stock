@@ -125,7 +125,27 @@ $records = array_map(fn ($row) => [
     'cancelled' => $row['cancelled_at'] !== null,
 ], $stmt->fetchAll());
 
-// 6. The form for diesel starts with the last price and the last dollar rate that we wrote, for any forklift
+// 6. The damages: the open ones always, whatever the period is. Then the fixed ones that broke or were fixed in the period
+$stmt = db()->prepare(
+    "SELECT id, record_date, part, note, fixed_on, fix_note, photo IS NOT NULL AS has_photo
+     FROM forklift_records
+     WHERE forklift_id = ? AND kind = 'damage' AND cancelled_at IS NULL
+       AND (fixed_on IS NULL OR record_date BETWEEN ? AND ? OR fixed_on BETWEEN ? AND ?)
+     ORDER BY fixed_on IS NOT NULL, record_date DESC, id DESC"
+);
+$stmt->execute([$forklift['id'], ...$period, ...$period]);
+$damages = array_map(fn ($row) => [
+    'id' => $row['id'],
+    'date' => date('j M Y', strtotime($row['record_date'])),
+    'day' => $row['record_date'], // for the form: it can't be fixed before this day
+    'part' => $row['part'],
+    'note' => $row['note'],
+    'has_photo' => (bool) $row['has_photo'], // the photo itself comes from get_image.php
+    'fixed_on' => $row['fixed_on'] ? date('j M Y', strtotime($row['fixed_on'])) : null,
+    'fix_note' => $row['fix_note'],
+], $stmt->fetchAll());
+
+// 7. The form for diesel starts with the last price and the last dollar rate that we wrote, for any forklift
 $last = $forklift['fuel'] === 'diesel' ? db()->query(
     'SELECT litre_price, usd_rate FROM forklift_records
      WHERE litre_price IS NOT NULL AND cancelled_at IS NULL ORDER BY id DESC LIMIT 1'
@@ -156,4 +176,5 @@ echo json_encode([
         'damages' => $numbers['damages'],
     ],
     'records' => $records,
+    'damages' => $damages,
 ]);

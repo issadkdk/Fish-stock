@@ -22,6 +22,12 @@ if ($name === 'pallet') { // the photo of a broken pallet: name=pallet&id=5
     $image = $stmt->fetch();
 }
 
+if ($name === 'forklift') { // the photo of a damage: name=forklift&id=5
+    $stmt = db()->prepare('SELECT photo AS data, photo_type AS type FROM forklift_records WHERE id = ?');
+    $stmt->execute([$_GET['id'] ?? 0]);
+    $image = $stmt->fetch();
+}
+
 if (!$image || !$image['data']) {
     http_response_code(404);
     echo json_encode(['ok' => false, 'error' => 'No picture']);

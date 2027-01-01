@@ -5,6 +5,8 @@ import { ForkliftPlace, OilLabel } from '../forkliftsList/forkliftsList'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
 import RecordForm from '../recordForm/recordForm'
+import RepairForm from '../repairForm/repairForm'
+import RepairsList, { CancelRecord } from '../repairsList/repairsList'
 import StatCard from '../statCard/statCard'
 import '../dashboardCom/dashboardCom.css'
 import '../roomCom/roomCom.css'
@@ -15,6 +17,7 @@ import '../forkliftsList/forkliftsList.css'
 import './forkliftCom.css'
 
 const number = (value) => value.toLocaleString('en')
+const show = (element) => element?.scrollIntoView({ block: 'nearest' }) // on a small phone the message is under the 3D
 
 // GHS 1,250.00 and $104.17. \u00a0 is a space that never breaks the line
 const money = (value) => value.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -39,45 +42,6 @@ const kinds = {
   fuel: { text: 'Fuel', icon: 'fuel' },
   oil: { text: 'Oil change', icon: 'oil' },
   damage: { text: 'Damage', icon: 'damage' },
-}
-
-// The button that cancels a mistake. It asks first, and the record stays in the history
-// onCancelled = read the numbers again
-function CancelRecord({ id, onCancelled }) {
-  const [asking, setAsking] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-
-  const handleCancel = async () => {
-    setError('')
-    setSaving(true)
-    try {
-      const response = await fetch('/api/update_forklift_record.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
-      })
-      const data = await response.json()
-      if (data.ok) return onCancelled()
-      setError(data.error)
-    } catch {
-      setError('No connection. Try again.')
-    }
-    setSaving(false)
-  }
-
-  if (!asking) return <button type="button" className="button" onClick={() => setAsking(true)}>Cancel</button>
-
-  return (
-    <div className="cancel-ask">
-      {error && <p className="message error" role="alert">{error}</p>}
-      <b>Are you sure?</b>
-      <button type="button" className="button blue" onClick={handleCancel} disabled={saving}>
-        {saving ? 'Saving...' : 'Yes, cancel it'}
-      </button>
-      <button type="button" className="button" onClick={() => setAsking(false)} disabled={saving} autoFocus>No</button>
-    </div>
-  )
 }
 
 // One line of the history. Only diesel has a price, and the others don't show it
@@ -107,9 +71,9 @@ function RecordLine({ item, unit, onCancelled }) {
 // One forklift: what it used in a period, and everything that happened to it
 function ForkliftCom() {
   const { id } = useParams()
-  const [data, setData] = useState(null) // { forklift, numbers, records, period }
+  const [data, setData] = useState(null) // { forklift, numbers, records, damages, period }
   const [period, setPeriod] = useState('month')
-  const [form, setForm] = useState('') // the open form: edit, fuel or oil
+  const [form, setForm] = useState('') // the open form: edit, fuel, oil or damage
   const [reads, setReads] = useState(0) // +1 = read everything again
   const [lifts, setLifts] = useState(0) // +1 = the forks go up and come down
   const [saving, setSaving] = useState(false)
@@ -205,22 +169,25 @@ function ForkliftCom() {
               </button>
             </header>
 
+            {message && <p className="message" role="status" ref={show}>{message}</p>}
+            {error && <p className="message error" role="alert">{error}</p>}
+            {forklift.archived && !message && <p className="message warning">This forklift is archived. Restore it to add new records.</p>}
+
             {!forklift.archived && (
               <div className="form-buttons">
                 <button className="button blue" onClick={() => handleOpen('fuel')}><IconCom name="fuel" /> Add fuel</button>
                 <button className="button" onClick={() => handleOpen('oil')}><IconCom name="oil" /> Add oil change</button>
+                <button className="button" onClick={() => handleOpen('damage')}><IconCom name="damage" /> Report damage</button>
               </div>
             )}
 
-            {message && <p className="message" role="status">{message}</p>}
-            {error && <p className="message error" role="alert">{error}</p>}
-            {forklift.archived && !message && <p className="message warning">This forklift is archived. Restore it to add new records.</p>}
-
             {form && (
               <div className="box" key={form}>
-                {form === 'edit'
-                  ? <ForkliftForm forklift={forklift} onSaved={() => handleSaved('Saved.')} onClose={() => setForm('')} />
-                  : <RecordForm kind={form} forklift={forklift} onSaved={handleRecord} onClose={() => setForm('')} />}
+                {form === 'edit' && <ForkliftForm forklift={forklift} onSaved={() => handleSaved('Saved.')} onClose={() => setForm('')} />}
+                {form === 'damage' && <RepairForm forklift={forklift} onSaved={handleRecord} onClose={() => setForm('')} />}
+                {(form === 'fuel' || form === 'oil') && (
+                  <RecordForm kind={form} forklift={forklift} onSaved={handleRecord} onClose={() => setForm('')} />
+                )}
               </div>
             )}
 
@@ -244,6 +211,8 @@ function ForkliftCom() {
               <StatCard title="Oil changes" value={numbers.oil} icon="oil" note={note} />
               <StatCard title="Damages" value={numbers.damages} icon="damage" note={note} />
             </div>
+
+            <RepairsList damages={data.damages} onFixed={() => handleSaved('Saved. The damage is fixed.')} onCancelled={refresh} />
 
             <div className="box">
               <h2>History</h2>

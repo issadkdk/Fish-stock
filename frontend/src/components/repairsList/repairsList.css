@@ -1,0 +1,91 @@
+/* The cards and the big photo are in brokenList.css. Here: the label, the icon when there is no photo, and the form */
+.repair-cards button {
+  position: relative;
+}
+
+.repair-cards svg {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 10px;
+  padding: 19%;
+  color: var(--blue);
+  background: #dce8fa;
+}
+
+/* red = still broken, blue = fixed */
+.repair-label {
+  justify-self: start;
+  align-self: start;
+  padding: 2px 12px;
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--expired);
+  background: var(--expired-bg);
+  border-radius: 14px;
+}
+
+.repair-label.fixed {
+  color: white;
+  background: var(--blue);
+}
+
+/* on the corner of the photo */
+.repair-cards .repair-label {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+.repair-big .repair-label {
+  margin-bottom: 10px;
+}
+
+.repair-big p b {
+  display: block;
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+.repair-big .cancel-ask b {
+  text-align: left;
+}
+
+/* without a photo there are only the words */
+.repair-big.no-photo {
+  width: min(480px, 100% - 32px);
+}
+
+.repair-big.no-photo > div {
+  grid-template: auto / minmax(0, 1fr);
+}
+
+/* brokenList.css puts the form of the round button in the corner. This form stays in its place, with normal buttons */
+.repair-big .fix-form {
+  position: static;
+  display: grid;
+  gap: 14px;
+  height: auto;
+  animation: come-up 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.repair-big .fix-form button {
+  position: static;
+  display: inline-flex;
+  width: auto;
+  height: 48px;
+  background: white;
+  border-radius: 24px;
+}
+
+.repair-big .fix-form .blue {
+  color: white;
+  background: var(--blue);
+}
+
+.fix-form textarea {
+  height: 92px;
+  padding: 13px 18px;
+  resize: none;
+}
