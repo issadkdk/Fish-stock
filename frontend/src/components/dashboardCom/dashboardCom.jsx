@@ -13,9 +13,14 @@ import './dashboardCom.css'
 // Gets everything once from the database, then gives each component its part
 function DashboardCom() {
   const [data, setData] = useState(null)
+  const [alerts, setAlerts] = useState([]) // the oil reminders of the forklifts
   const [error, setError] = useState('')
 
   useEffect(() => {
+    fetch('/api/get_forklifts.php?alerts=1')
+      .then((response) => response.json())
+      .then((result) => result.ok && setAlerts(result.alerts))
+      .catch(() => {}) // the Dashboard works without them
     fetch('/api/get_dashboard.php')
       .then((response) => response.json())
       .then((result) => (result.ok ? setData(result) : setError(result.error)))
@@ -37,6 +42,12 @@ function DashboardCom() {
         <Link className="dashboard-sale" to="/sale"><IconCom name="sale" /> New sale</Link>
         <Link to="/import"><IconCom name="import" /> New import</Link>
       </header>
+
+      {alerts.map((item) => (
+        <Link key={item.id} className={item.oil_late ? 'message error' : 'message warning'} to={'/forklifts/' + item.id}>
+          <IconCom name="oil" /> <span>{item.name}: {item.oil_alert}</span> <IconCom name="arrow" />
+        </Link>
+      ))}
 
       <section className="dashboard-stats">
         <StatCard title="Cartons in stock" value={stats.cartons} note="Not counting reserved" icon="rooms" main />

@@ -21,6 +21,7 @@ function SidebarCom({ open, setOpen, company, user }) {
   const { pathname, key } = useLocation()
   const navigate = useNavigate()
   const [data, setData] = useState({ rooms: [], archived: [] })
+  const [alerts, setAlerts] = useState([]) // the oil reminders of the forklifts
   const [showRooms, setShowRooms] = useState(pathname.startsWith('/rooms'))
   const [mouse, setMouse] = useState(null) // the place of the line under the mouse
 
@@ -34,6 +35,19 @@ function SidebarCom({ open, setOpen, company, user }) {
       .then((result) => result.ok && setData(result))
       .catch(() => {}) // the open section shows the connection error
   }, [key, navigate])
+
+  // The oil reminders. The page of a forklift also says when they change, with the event "forklifts"
+  useEffect(() => {
+    const read = () => {
+      fetch('/api/get_forklifts.php?alerts=1')
+        .then((response) => response.json())
+        .then((result) => result.ok && setAlerts(result.alerts))
+        .catch(() => {}) // the menu works without them
+    }
+    read()
+    window.addEventListener('forklifts', read)
+    return () => window.removeEventListener('forklifts', read)
+  }, [key])
 
   // The lines under Rooms
   const inside = [
@@ -105,6 +119,10 @@ function SidebarCom({ open, setOpen, company, user }) {
             onClick={handleChoose} onMouseEnter={() => setMouse(line.place)}>
             <IconCom name={line.icon} />
             <span className="sidebar-text">{line.text}</span>
+            {line.to === '/forklifts' && alerts.length > 0 && (
+              <b className={alerts.some((item) => item.oil_late) ? 'sidebar-count late' : 'sidebar-count'}
+                role="img" aria-label={'Oil reminders: ' + alerts.length}>{alerts.length}</b>
+            )}
           </NavLink>
         )))}
       </nav>

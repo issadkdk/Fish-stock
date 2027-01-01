@@ -1,0 +1,25 @@
+/* The frame of the form is in forkliftForm.css. Two fields on a line, and the note alone takes the whole line */
+.record-form .field:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+/* the total: as high as a field, and blue like the card Paid */
+.record-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: 50px;
+  margin-top: 6px;
+  padding: 4px 18px;
+  font-variant-numeric: tabular-nums;
+  color: white;
+  background: linear-gradient(140deg, #2b6cd4, #1d4fa8);
+  border-radius: 25px;
+}
+
+.record-total b {
+  font-size: 20px;
+  font-weight: 600;
+}

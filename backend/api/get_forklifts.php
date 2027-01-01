@@ -2,13 +2,39 @@
 require_once __DIR__ . '/../config/auth.php';
 
 // The next oil change = the last one that is not cancelled + oil_days. Before the first one we count from oil_from.
-// No oil_days = nothing to wait for
-$nextOil = function ($row) {
-    if (!$row['oil_days']) return null;
-    return date('j M Y', strtotime(($row['last_oil'] ?? $row['oil_from']) . " +{$row['oil_days']} days"));
+// From 7 days before there is a reminder too. An archived forklift, or one with no oil_days, waits for nothing
+$oil = function ($row) {
+    if (!$row['oil_days'] || $row['archived_at']) return ['next_oil' => null, 'oil_alert' => null, 'oil_late' => false];
+
+    $next = strtotime(($row['last_oil'] ?? $row['oil_from']) . " +{$row['oil_days']} days");
+    $days = (int) round(($next - strtotime('today')) / 86400); // from today to that day. Less than 0 = late
+    $count = abs($days) === 1 ? '1 day' : abs($days) . ' days';
+    $alert = match (true) {
+        $days > 7 => null,
+        $days > 0 => "Oil in $count",
+        $days === 0 => 'Change the oil today',
+        default => "Oil $count late",
+    };
+    return ['next_oil' => date('j M Y', $next), 'oil_alert' => $alert, 'oil_late' => $days < 0];
 };
 
-// 1. All the forklifts of one type: /api/get_forklifts.php?fuel=gas. A cancelled record counts nowhere
+// 1. Only the reminders, for the menu and the Dashboard: /api/get_forklifts.php?alerts=1. The latest one comes first
+if (isset($_GET['alerts'])) {
+    $rows = db()->query(
+        "SELECT f.id, f.name, f.oil_days, f.oil_from, f.archived_at, MAX(r.record_date) AS last_oil
+         FROM forklifts f
+         LEFT JOIN forklift_records r ON r.forklift_id = f.id AND r.kind = 'oil' AND r.cancelled_at IS NULL
+         WHERE f.oil_days IS NOT NULL AND f.archived_at IS NULL
+         GROUP BY f.id, f.name, f.oil_days, f.oil_from, f.archived_at
+         ORDER BY DATE_ADD(COALESCE(MAX(r.record_date), f.oil_from), INTERVAL f.oil_days DAY), f.id"
+    )->fetchAll();
+    $alerts = array_map(fn ($row) => ['id' => $row['id'], 'name' => $row['name'], ...$oil($row)], $rows);
+
+    echo json_encode(['ok' => true, 'alerts' => array_values(array_filter($alerts, fn ($row) => $row['oil_alert']))]);
+    exit;
+}
+
+// 2. All the forklifts of one type: /api/get_forklifts.php?fuel=gas. A cancelled record counts nowhere
 if (!isset($_GET['id'])) {
     $stmt = db()->prepare(
         "SELECT f.id, f.name, f.model, f.oil_days, f.oil_from, f.archived_at,
@@ -26,7 +52,7 @@ if (!isset($_GET['id'])) {
         'id' => $row['id'],
         'name' => $row['name'],
         'model' => $row['model'],
-        'next_oil' => $nextOil($row),
+        ...$oil($row),
         'broken' => $row['broken'], // the damages that are still open
         'amount' => (float) $row['amount'], // the fuel of this month
         'archived' => $row['archived_at'] !== null,
@@ -36,7 +62,7 @@ if (!isset($_GET['id'])) {
     exit;
 }
 
-// 2. One forklift and a period: /api/get_forklifts.php?id=5&from=2026-12-01&to=2026-12-31. Both days empty = all the time
+// 3. One forklift and a period: /api/get_forklifts.php?id=5&from=2026-12-01&to=2026-12-31. Both days empty = all the time
 $from = $_GET['from'] ?? '';
 $to = $_GET['to'] ?? '';
 $isDate = fn ($date) => $date === '' || (preg_match('/^(20\d\d)-(\d\d)-(\d\d)$/', $date, $day)
@@ -64,7 +90,7 @@ if (!$forklift) {
     exit;
 }
 
-// 3. The numbers of the period. What we paid is not saved: we calculate it for each record, then the sum.
+// 4. The numbers of the period. What we paid is not saved: we calculate it for each record, then the sum.
 //    records = how many lines the history has, also the cancelled ones
 $stmt = db()->prepare(
     "SELECT COUNT(*) AS records,
@@ -78,7 +104,7 @@ $stmt = db()->prepare(
 $stmt->execute([$forklift['id'], ...$period]);
 $numbers = $stmt->fetch();
 
-// 4. The history of the period, the newest first, 200 at most. Only diesel has a price, and the others have null
+// 5. The history of the period, the newest first, 200 at most. Only diesel has a price, and the others have null
 $stmt = db()->prepare(
     'SELECT id, kind, record_date, amount, litre_price, part, note, cancelled_at,
          ROUND(amount * litre_price, 2) AS ghs, ROUND(amount * litre_price / usd_rate, 2) AS usd
@@ -99,6 +125,12 @@ $records = array_map(fn ($row) => [
     'cancelled' => $row['cancelled_at'] !== null,
 ], $stmt->fetchAll());
 
+// 6. The form for diesel starts with the last price and the last dollar rate that we wrote, for any forklift
+$last = $forklift['fuel'] === 'diesel' ? db()->query(
+    'SELECT litre_price, usd_rate FROM forklift_records
+     WHERE litre_price IS NOT NULL AND cancelled_at IS NULL ORDER BY id DESC LIMIT 1'
+)->fetch() : false;
+
 echo json_encode([
     'ok' => true,
     'forklift' => [
@@ -108,8 +140,11 @@ echo json_encode([
         'model' => $forklift['model'],
         'oil_days' => $forklift['oil_days'],
         'oil_from' => $forklift['oil_from'],
-        'next_oil' => $nextOil($forklift),
+        ...$oil($forklift),
+        'has_oil' => $forklift['last_oil'] !== null, // then the history knows the last oil change
         'has_fuel' => (bool) $forklift['has_fuel'], // then its type can't change
+        'last_price' => $last ? (float) $last['litre_price'] : null,
+        'last_rate' => $last ? (float) $last['usd_rate'] : null,
         'archived' => $forklift['archived_at'] !== null,
     ],
     'numbers' => [

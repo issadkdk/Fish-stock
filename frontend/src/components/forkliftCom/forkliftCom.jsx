@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import ForkliftForm from '../forkliftForm/forkliftForm'
-import { ForkliftPlace } from '../forkliftsList/forkliftsList'
+import { ForkliftPlace, OilLabel } from '../forkliftsList/forkliftsList'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
+import RecordForm from '../recordForm/recordForm'
 import StatCard from '../statCard/statCard'
 import '../dashboardCom/dashboardCom.css'
 import '../roomCom/roomCom.css'
@@ -108,8 +109,9 @@ function ForkliftCom() {
   const { id } = useParams()
   const [data, setData] = useState(null) // { forklift, numbers, records, period }
   const [period, setPeriod] = useState('month')
-  const [form, setForm] = useState('') // the open form: edit
+  const [form, setForm] = useState('') // the open form: edit, fuel or oil
   const [reads, setReads] = useState(0) // +1 = read everything again
+  const [lifts, setLifts] = useState(0) // +1 = the forks go up and come down
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -140,11 +142,22 @@ function ForkliftCom() {
     setMessage('')
   }
 
+  // Something changed: read everything again, and the menu reads its reminders again too
+  const refresh = () => {
+    setReads(reads + 1)
+    window.dispatchEvent(new Event('forklifts'))
+  }
+
   const handleSaved = (text) => {
     setForm('')
     setMessage(text)
-    setReads(reads + 1)
+    refresh()
     window.scrollTo(0, 0)
+  }
+
+  const handleRecord = (text) => {
+    setLifts(lifts + 1)
+    handleSaved(text)
   }
 
   const handleArchive = async () => {
@@ -172,7 +185,7 @@ function ForkliftCom() {
 
   return (
     <div className="forklifts">
-      <ForkliftPlace fuel={forklift?.fuel} />
+      <ForkliftPlace fuel={forklift?.fuel} lifts={lifts} />
 
       <div className="page">
         <Link className="button" to={isGas ? '/forklifts/gas' : '/forklifts'}><IconCom name="arrow" /> Back to Forklifts</Link>
@@ -184,7 +197,7 @@ function ForkliftCom() {
               <div>
                 <h1>{forklift.name}</h1>
                 <p>{isGas ? 'Gas' : 'Diesel'}{forklift.model && `, ${forklift.model}`}</p>
-                {forklift.next_oil && <p>Next oil change {forklift.next_oil}</p>}
+                {forklift.next_oil && <p>Next oil change {forklift.next_oil} <OilLabel forklift={forklift} /></p>}
               </div>
               {!forklift.archived && <button className="button" onClick={() => handleOpen('edit')}><IconCom name="edit" /> Edit</button>}
               <button className="button" onClick={handleArchive} disabled={saving}>
@@ -192,13 +205,22 @@ function ForkliftCom() {
               </button>
             </header>
 
+            {!forklift.archived && (
+              <div className="form-buttons">
+                <button className="button blue" onClick={() => handleOpen('fuel')}><IconCom name="fuel" /> Add fuel</button>
+                <button className="button" onClick={() => handleOpen('oil')}><IconCom name="oil" /> Add oil change</button>
+              </div>
+            )}
+
             {message && <p className="message" role="status">{message}</p>}
             {error && <p className="message error" role="alert">{error}</p>}
             {forklift.archived && !message && <p className="message warning">This forklift is archived. Restore it to add new records.</p>}
 
-            {form === 'edit' && (
-              <div className="box">
-                <ForkliftForm forklift={forklift} onSaved={() => handleSaved('Saved.')} onClose={() => setForm('')} />
+            {form && (
+              <div className="box" key={form}>
+                {form === 'edit'
+                  ? <ForkliftForm forklift={forklift} onSaved={() => handleSaved('Saved.')} onClose={() => setForm('')} />
+                  : <RecordForm kind={form} forklift={forklift} onSaved={handleRecord} onClose={() => setForm('')} />}
               </div>
             )}
 
@@ -228,7 +250,7 @@ function ForkliftCom() {
               {records.length === 0 && <p className="box-empty">Nothing is written in this time.</p>}
               <ul className="box-list">
                 {records.map((item) => (
-                  <RecordLine key={item.id} item={item} unit={isGas ? 'kg' : 'L'} onCancelled={() => setReads(reads + 1)} />
+                  <RecordLine key={item.id} item={item} unit={isGas ? 'kg' : 'L'} onCancelled={refresh} />
                 ))}
               </ul>
               {numbers.records > records.length && (

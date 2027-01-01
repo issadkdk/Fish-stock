@@ -11,7 +11,7 @@
 }
 
 /* the name | the type and the model | the oil */
-.forklift-form .field:first-child {
+.forklift-form .field:has([name='name']) {
   grid-column: 1 / -1;
 }
 

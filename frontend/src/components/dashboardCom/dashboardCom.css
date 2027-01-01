@@ -6,6 +6,7 @@
 
 /* the cards come up one after the other */
 .dashboard header,
+.dashboard > .message,
 .dashboard .box {
   animation: come-up 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
 }
@@ -93,6 +94,27 @@
 .dashboard header .dashboard-sale {
   color: white;
   background: var(--blue);
+}
+
+/* an oil reminder: the whole line opens the forklift */
+.dashboard > .message {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 8px 20px;
+  text-decoration: none;
+}
+
+.dashboard > .message span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* the arrow points left, and here it says: open it */
+.dashboard > .message svg:last-child {
+  transform: rotate(180deg);
 }
 
 .dashboard-stats {

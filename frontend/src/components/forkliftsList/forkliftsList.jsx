@@ -28,6 +28,11 @@ export function ForkliftPlace({ fuel, lifts }) {
   )
 }
 
+// The reminder: Oil in 5 days, Change the oil today, Oil 3 days late. PHP writes it, and it is null when there is more time
+export function OilLabel({ forklift }) {
+  return forklift.oil_alert && <span className={forklift.oil_late ? 'oil-label late' : 'oil-label'}>{forklift.oil_alert}</span>
+}
+
 // The forklifts of one type, and on the right the machine itself
 // fuel = diesel or gas: the open tab. tabs = [{ to: '/forklifts', text: 'Diesel' }, { to: '/forklifts/gas', text: 'Gas' }]
 function ForkliftsList({ fuel, tabs }) {
@@ -111,7 +116,10 @@ function ForkliftsList({ fuel, tabs }) {
             {shown.map((item) => (
               <li key={item.id}>
                 <Link className="box" to={'/forklifts/' + item.id}>
-                  <h2>{item.name}</h2>
+                  <div className="forklift-name">
+                    <h2>{item.name}</h2>
+                    <OilLabel forklift={item} />
+                  </div>
                   <small>{item.model}</small>
                   <dl>
                     <div><dt>Next oil change</dt><dd>{item.next_oil ?? 'No reminder'}</dd></div>

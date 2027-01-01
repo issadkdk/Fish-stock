@@ -76,6 +76,32 @@
   transform: translateY(-5px);
 }
 
+/* the name, and the oil reminder next to it. With a long name it goes under */
+.forklift-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+/* black = soon, red = late */
+.oil-label {
+  display: inline-block;
+  padding: 2px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: white;
+  white-space: nowrap;
+  background: var(--ink);
+  border-radius: 14px;
+}
+
+.oil-label.late {
+  color: var(--expired);
+  background: var(--expired-bg);
+}
+
 .forklift-cards h2 {
   margin: 0;
   font-size: 26px;

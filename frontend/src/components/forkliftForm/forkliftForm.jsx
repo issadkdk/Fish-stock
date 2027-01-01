@@ -78,8 +78,14 @@ function ForkliftForm({ forklift, onSaved, onClose }) {
           <input type="number" name="oil_days" min="1" max="1000" step="1" inputMode="numeric" placeholder="If you want"
             value={oilDays} onChange={(event) => setOilDays(event.target.value)} />
         </label>
-        {/* only with the days: we count from here until the first oil change is written */}
-        {oilDays !== '' && (
+        {/* only with the days: we count from here until the first oil change is written. Then the history knows the last one */}
+        {oilDays !== '' && forklift.has_oil && (
+          <>
+            <input type="hidden" name="oil_from" value={forklift.oil_from ?? today()} />
+            <p className="form-note">The days are counted from the last oil change in the history.</p>
+          </>
+        )}
+        {oilDays !== '' && !forklift.has_oil && (
           <label className="field">
             Last oil change
             <input type="date" name="oil_from" defaultValue={forklift.oil_from ?? today()} min="2000-01-01" max={today()} required />
