@@ -69,15 +69,15 @@
   -webkit-line-clamp: 2;
 }
 
-/* the PDF button is in the corner of the card, at the right of the day */
+/* the PDF button is in the corner of the card, at the right of the day. The day always has 90 px, for one line:
+   in a narrow card the button goes nearer to the side */
 .broken-cards small {
   align-self: center;
-  padding-right: 48px;
 }
 
 .broken-cards .line-pdf {
   position: absolute;
-  right: 12px;
+  right: min(12px, 100% - 134px);
   bottom: 12px;
 }
 

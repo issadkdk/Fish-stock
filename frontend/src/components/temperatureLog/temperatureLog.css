@@ -61,7 +61,7 @@ button.temperature {
     grid-column: 1 / -1;
   }
 
-  .temperature-form .field:last-of-type {
+  .temperature-form .field {
     grid-column: 1 / -1;
   }
 

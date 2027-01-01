@@ -33,6 +33,18 @@ button {
   box-shadow: 0 0 0 5px var(--blue);
 }
 
+/* some white buttons have a shadow as a border. The blue ring is stronger than it */
+.button:focus-visible {
+  box-shadow: 0 0 0 5px var(--blue) !important;
+}
+
+/* the words when there is nothing yet. It is before .box, so a box with only these words keeps the space of a box */
+.box-empty {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--ink-soft);
+}
+
 /* the look of every box inside the glass */
 .box {
   min-width: 0;
@@ -47,12 +59,6 @@ button {
   margin: 0 0 12px;
   font-size: 19px;
   font-weight: 600;
-}
-
-.box-empty {
-  margin: 0;
-  padding: 24px 0;
-  color: var(--ink-soft);
 }
 
 /* a simple list: words on the left, number on the right */
