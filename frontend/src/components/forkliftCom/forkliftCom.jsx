@@ -146,6 +146,7 @@ function ForkliftCom() {
   const { forklift, numbers, records } = data ?? {}
   const isGas = forklift?.fuel === 'gas'
   const note = periods.find((item) => item.id === data?.period)?.note
+  const pdf = `/api/get_forklift_pdf.php?id=${id}&${days(period)}`
 
   return (
     <div className="forklifts">
@@ -191,15 +192,21 @@ function ForkliftCom() {
               </div>
             )}
 
-            <fieldset className="choice forklift-period" aria-label="Period"
-              style={{ '--count': periods.length, '--chosen': periods.findIndex((item) => item.id === period) }}>
-              {periods.map((item) => (
-                <label key={item.id}>
-                  <input type="radio" name="period" checked={period === item.id} onChange={() => setPeriod(item.id)} />
-                  {item.text}
-                </label>
-              ))}
-            </fieldset>
+            <div className="forklift-period">
+              <fieldset className="choice" aria-label="Period"
+                style={{ '--count': periods.length, '--chosen': periods.findIndex((item) => item.id === period) }}>
+                {periods.map((item) => (
+                  <label key={item.id}>
+                    <input type="radio" name="period" checked={period === item.id} onChange={() => setPeriod(item.id)} />
+                    {item.text}
+                  </label>
+                ))}
+              </fieldset>
+              <div className="form-buttons">
+                <a className="button" href={pdf} target="_blank"><IconCom name="pdf" /> PDF report</a>
+                <a className="button" href={pdf + '&only=fuel'} target="_blank"><IconCom name="pdf" /> Fuel PDF</a>
+              </div>
+            </div>
 
             <div className="forklift-stats">
               {isGas ? <StatCard main title="Kg of gas" value={numbers.amount} icon="weight" note={note} /> : (

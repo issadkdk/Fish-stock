@@ -134,6 +134,7 @@ function BigDamage({ damage, onClose, onFixed, onCancelled }) {
           {isFixing ? <FixForm damage={damage} onFixed={handleFixed} onClose={() => setIsFixing(false)} /> : (
             <div className="form-buttons">
               {!damage.fixed_on && <button type="button" className="button blue" onClick={() => setIsFixing(true)}>Mark as fixed</button>}
+              <a className="button" href={'/api/get_damage_pdf.php?id=' + damage.id} target="_blank"><IconCom name="pdf" /> PDF</a>
               <CancelRecord id={damage.id} text="Cancel this report" onCancelled={handleCancelled} />
             </div>
           )}

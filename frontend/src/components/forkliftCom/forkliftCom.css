@@ -7,7 +7,15 @@
   justify-self: start;
 }
 
+/* the period | its 2 PDFs, or under it when there is no place */
 .forklift-period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.forklift-period .choice {
+  flex: 1 1 300px;
   margin: 0;
 }
 
