@@ -7,19 +7,16 @@
   margin-top: 26px;
 }
 
-/* icon | product | from where to where, and why | how many */
+/* icon | product | from where to where, and why | how many | PDF */
 .box-list .change {
   display: grid;
-  grid-template-columns: 42px minmax(0, 2fr) minmax(0, 3fr) minmax(140px, auto);
+  grid-template-columns: 42px minmax(0, 2fr) minmax(0, 3fr) minmax(140px, auto) 44px;
   gap: 4px 14px;
+  overflow-wrap: anywhere;
 }
 
 .change b {
   white-space: normal;
-}
-
-.change-place {
-  overflow-wrap: anywhere;
 }
 
 .change-cartons {
@@ -31,7 +28,7 @@
   white-space: nowrap;
 }
 
-/* on a phone the place goes under the product */
+/* on a phone the place goes under the product, and the PDF button at its right */
 @media (max-width: 620px) {
   .box-list .change {
     grid-template-columns: 42px minmax(0, 1fr) auto;
@@ -40,5 +37,13 @@
   .change-place {
     grid-row: 2;
     grid-column: 2 / -1;
+    padding-right: 58px;
+  }
+
+  .change .line-pdf {
+    grid-row: 2;
+    grid-column: 2 / -1;
+    align-self: start;
+    justify-self: end;
   }
 }

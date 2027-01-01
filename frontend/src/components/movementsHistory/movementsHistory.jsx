@@ -4,6 +4,8 @@ import LoadingCom from '../loadingCom/loadingCom'
 import TabsCom from '../tabsCom/tabsCom'
 import '../roomCom/roomCom.css'
 import '../roomForm/roomForm.css'
+import '../importForm/importForm.css'
+import '../palletsHistory/palletsHistory.css'
 import '../shipmentsHistory/shipmentsHistory.css'
 import './movementsHistory.css'
 
@@ -97,6 +99,10 @@ function MovementsHistory({ tabs }) {
                       </b>
                       <small>{text}</small>
                     </span>
+                    <a className="round-button line-pdf" href={'/api/get_movement_pdf.php?id=' + change.id} target="_blank"
+                      aria-label={`PDF of ${change.product}, ${text}, ${day.date}`}>
+                      <IconCom name="pdf" />
+                    </a>
                   </li>
                 )
               })}

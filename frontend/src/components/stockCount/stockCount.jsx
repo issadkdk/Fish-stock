@@ -7,6 +7,7 @@ import '../roomCom/roomCom.css'
 import '../roomForm/roomForm.css'
 import '../stockTable/stockTable.css'
 import '../importForm/importForm.css'
+import '../palletsHistory/palletsHistory.css'
 import '../sectionPicker/sectionPicker.css'
 import './stockCount.css'
 
@@ -168,6 +169,7 @@ function StockCount() {
                   <th>Counted</th>
                   <th>Numbers</th>
                   <th>Fixed</th>
+                  <th>PDF</th>
                 </tr>
               </thead>
               <tbody>
@@ -178,6 +180,12 @@ function StockCount() {
                     <td>
                       {item.fixed}
                       {item.fixed > 0 && <small>{compare(item.difference)}</small>}
+                    </td>
+                    <td>
+                      <a className="round-button line-pdf" href={'/api/get_count_pdf.php?id=' + item.id} target="_blank"
+                        aria-label={`PDF of the count, ${item.room ?? 'The whole store'}, ${item.date}`}>
+                        <IconCom name="pdf" />
+                      </a>
                     </td>
                   </tr>
                 ))}

@@ -15,6 +15,11 @@
   margin: 0;
 }
 
+/* the PDF button at the end of each count */
+.stock .line-pdf {
+  margin-left: auto;
+}
+
 /* one section of a room */
 .count-section {
   padding: 18px 0;

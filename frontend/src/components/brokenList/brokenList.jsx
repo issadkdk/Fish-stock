@@ -2,6 +2,7 @@ import { useState } from 'react'
 import IconCom from '../iconCom/iconCom'
 import { CancelMovement } from '../palletsHistory/palletsHistory'
 import '../roomForm/roomForm.css'
+import '../importForm/importForm.css'
 import './brokenList.css'
 
 const photoOf = (item) => '/api/get_image.php?name=pallet&id=' + item.id
@@ -34,9 +35,13 @@ function BrokenList({ pallets, total, onCancelled }) {
             <button type="button" onClick={() => setBigId(item.id)}>
               <img src={photoOf(item)} alt="" loading="lazy" />
               <b>{item.name}</b>
-              <small>{item.date}</small>
               <span>{item.note}</span>
+              <small>{item.date}</small>
             </button>
+            <a className="round-button line-pdf" href={'/api/get_broken_pallet_pdf.php?id=' + item.id} target="_blank"
+              aria-label={`PDF of ${item.name}, Broken, ${item.date}`}>
+              <IconCom name="pdf" />
+            </a>
           </li>
         ))}
       </ul>

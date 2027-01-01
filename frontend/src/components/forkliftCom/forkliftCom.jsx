@@ -44,6 +44,9 @@ const kinds = {
   damage: { text: 'Damage', icon: 'damage' },
 }
 
+// A damage has its own PDF, with its photo
+const pdfOf = (item) => (item.kind === 'damage' ? '/api/get_damage_pdf.php?id=' : '/api/get_forklift_record_pdf.php?id=') + item.id
+
 // One line of the history. Only diesel has a price, and the others don't show it
 function RecordLine({ item, unit, onCancelled }) {
   const { text, icon } = kinds[item.kind]
@@ -64,6 +67,9 @@ function RecordLine({ item, unit, onCancelled }) {
         </span>
       )}
       {item.cancelled ? <em>Cancelled</em> : <CancelRecord id={item.id} onCancelled={onCancelled} />}
+      <a className="round-button line-pdf" href={pdfOf(item)} target="_blank" aria-label={`PDF of ${text}, ${item.date}`}>
+        <IconCom name="pdf" />
+      </a>
     </li>
   )
 }

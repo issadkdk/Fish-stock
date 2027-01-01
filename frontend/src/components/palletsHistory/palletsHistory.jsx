@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import IconCom from '../iconCom/iconCom'
 import '../roomForm/roomForm.css'
+import '../importForm/importForm.css'
 import './palletsHistory.css'
 
 const number = (value) => value.toLocaleString('en')
@@ -17,6 +18,9 @@ const change = ({ kind, pallets, counted }) => {
   if (kind === 'count') return `${number(counted - pallets)} → ${number(counted)}`
   return (pallets > 0 ? '+' : '') + number(pallets)
 }
+
+// A broken pallet has its own PDF, with its photo
+const pdfOf = (item) => (item.kind === 'broken' ? '/api/get_broken_pallet_pdf.php?id=' : '/api/get_pallet_movement_pdf.php?id=') + item.id
 
 // The button that cancels a mistake. It asks first, and the movement stays in the history. The photos use it too
 // onCancelled = read the numbers again
@@ -89,6 +93,10 @@ function PalletsHistory({ movements, total, onCancelled }) {
             {item.cancelled
               ? <em>Cancelled</em>
               : <CancelMovement id={item.id} onCancelled={onCancelled} />}
+            <a className="round-button line-pdf" href={pdfOf(item)} target="_blank"
+              aria-label={`PDF of ${item.name}, ${kinds[item.kind].text}, ${item.date}`}>
+              <IconCom name="pdf" />
+            </a>
           </li>
         ))}
       </ul>

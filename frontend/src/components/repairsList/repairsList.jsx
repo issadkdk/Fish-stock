@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import IconCom from '../iconCom/iconCom'
 import '../roomForm/roomForm.css'
+import '../importForm/importForm.css'
 import '../palletsHistory/palletsHistory.css'
 import '../brokenList/brokenList.css'
 import './repairsList.css'
@@ -162,9 +163,13 @@ function RepairsList({ damages, onFixed, onCancelled }) {
               {item.has_photo ? <img src={photoOf(item)} alt="" loading="lazy" /> : <IconCom name="damage" />}
               <RepairLabel damage={item} />
               <b>{item.part ?? 'Damage'}</b>
-              <small>{item.date}</small>
               <span>{item.note}</span>
+              <small>{item.date}</small>
             </button>
+            <a className="round-button line-pdf" href={'/api/get_damage_pdf.php?id=' + item.id} target="_blank"
+              aria-label={`PDF of ${item.part ?? 'Damage'}, ${item.date}`}>
+              <IconCom name="pdf" />
+            </a>
           </li>
         ))}
       </ul>

@@ -1,7 +1,13 @@
-/* icon | type and date | note | how many | Cancel */
+/* the round PDF button of a line. The other lists use it too */
+.round-button.line-pdf {
+  margin: 0;
+  border: 1px solid var(--blue-light);
+}
+
+/* icon | type and date | note | how many | Cancel | PDF */
 .box-list .pallet-line {
   display: grid;
-  grid-template-columns: 42px minmax(0, 2fr) minmax(0, 3fr) minmax(110px, auto) 110px;
+  grid-template-columns: 42px minmax(0, 2fr) minmax(0, 3fr) minmax(110px, auto) 110px 44px;
   gap: 6px 14px;
 }
 
@@ -19,13 +25,27 @@
   text-align: right;
 }
 
-.pallet-change b {
+.pallet-line b {
+  white-space: normal;
+}
+
+.pallet-line .pallet-change b {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .pallet-line > .button,
 .pallet-line > em {
   grid-column: 5;
+}
+
+.pallet-line > .line-pdf {
+  grid-column: 6;
+}
+
+/* white buttons on a white box need a border */
+.pallet-line .button:not(.blue) {
+  border: 1px solid var(--blue-light);
 }
 
 /* a broken pallet is red */
@@ -47,7 +67,7 @@
 }
 
 /* pale, with a line through it. Only the word Cancelled has no line */
-.pallet-line.cancelled > :not(em) {
+.pallet-line.cancelled > :not(em, .line-pdf) {
   text-decoration: line-through;
   opacity: 0.5;
 }
@@ -59,7 +79,7 @@
   color: var(--ink-soft);
 }
 
-/* on a phone the note and the button go under the movement */
+/* on a phone the note and the 2 buttons go under the movement */
 @media (max-width: 620px) {
   .box-list .pallet-line {
     grid-template-columns: 42px minmax(0, 1fr) auto;
@@ -75,10 +95,20 @@
   }
 
   .pallet-line > .button,
-  .pallet-line > em {
+  .pallet-line > em,
+  .pallet-line > .line-pdf {
     grid-row: 3;
     grid-column: 2 / -1;
     justify-self: end;
+  }
+
+  .pallet-line > .button,
+  .pallet-line > em {
+    margin-right: 58px; /* the place of the PDF button */
+  }
+
+  .cancel-ask {
+    grid-row: 4;
   }
 
   .cancel-ask b {

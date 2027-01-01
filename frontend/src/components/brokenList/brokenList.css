@@ -8,23 +8,28 @@
   list-style: none;
 }
 
+.broken-cards li {
+  position: relative;
+  transition: transform 0.35s ease-out;
+}
+
+.broken-cards li:hover {
+  transform: translateY(-5px);
+}
+
+/* photo, name, description, and the day at the bottom */
 .broken-cards button {
   display: grid;
-  align-content: start;
+  grid-template-rows: auto auto 1fr 44px;
   width: 100%;
   height: 100%;
-  padding: 0 0 14px;
+  padding: 0 0 12px;
   overflow: hidden;
   text-align: left;
   background: white;
   border: none;
   border-radius: 22px;
   box-shadow: 0 8px 22px rgba(28, 78, 163, 0.12);
-  transition: transform 0.35s ease-out;
-}
-
-.broken-cards button:hover {
-  transform: translateY(-5px);
 }
 
 .broken-cards img {
@@ -55,11 +60,25 @@
 /* only 2 lines of the description. The big photo has all of it */
 .broken-cards span {
   display: -webkit-box;
+  align-self: start;
   margin-top: 6px;
+  margin-bottom: 8px;
   overflow: hidden;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* the PDF button is in the corner of the card, at the right of the day */
+.broken-cards small {
+  align-self: center;
+  padding-right: 48px;
+}
+
+.broken-cards .line-pdf {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
 }
 
 /* the big photo with all its words, over the page */
