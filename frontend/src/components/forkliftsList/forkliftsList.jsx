@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import ForkliftForm from '../forkliftForm/forkliftForm'
 import IconCom from '../iconCom/iconCom'
@@ -8,6 +8,25 @@ import '../dashboardCom/dashboardCom.css'
 import '../roomCom/roomCom.css'
 import '../roomForm/roomForm.css'
 import './forkliftsList.css'
+
+// The 3D is a big file, so it comes after the page. If it does not come, the icon stays in its place
+const NoView = () => <IconCom name="forklift" />
+const ForkliftView = lazy(() => import('../forkliftView/forkliftView').catch(() => ({ default: NoView })))
+
+// The machine on the right of the pages. fuel = diesel or gas, lifts = +1 each time the forks must go up and down
+// While a page goes out the address is already the next one, so the new type comes in right away
+export function ForkliftPlace({ fuel, lifts }) {
+  const { pathname } = useLocation()
+  const type = { '/forklifts': 'diesel', '/forklifts/gas': 'gas' }[pathname] ?? fuel
+
+  return (
+    <div className={pathname.startsWith('/forklifts') ? 'forklift-place stays' : 'forklift-place'}>
+      <Suspense>
+        <ForkliftView fuel={type} lifts={lifts} />
+      </Suspense>
+    </div>
+  )
+}
 
 // The forklifts of one type, and on the right the machine itself
 // fuel = diesel or gas: the open tab. tabs = [{ to: '/forklifts', text: 'Diesel' }, { to: '/forklifts/gas', text: 'Gas' }]
@@ -65,7 +84,7 @@ function ForkliftsList({ fuel, tabs }) {
     <div className="forklifts">
       <TabsCom tabs={tabs} />
 
-      <div className="forklift-place"><IconCom name="forklift" /></div>
+      <ForkliftPlace fuel={fuel} />
 
       <div className="page">
         <header>

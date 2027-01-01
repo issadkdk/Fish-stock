@@ -2,7 +2,7 @@
    The page of one forklift uses this frame too */
 .forklifts {
   display: grid;
-  grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 4fr);
+  grid-template: max-content 1fr / minmax(0, 5fr) minmax(0, 4fr);
   align-items: start;
   gap: 16px;
 }
@@ -25,10 +25,32 @@
   animation: come-up 0.7s 0.1s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
 }
 
+/* no 3D in this browser: the icon, big */
 .forklift-place > svg {
   width: 62%;
   height: auto;
   color: var(--blue-light);
+}
+
+/* From one page of the forklifts to another the machine stays on the screen, and only the words go out and come in.
+   .leaving and section-in are in HomePage.css, and .moved is the 3D that came from the page before */
+.section.leaving:has(.stays canvas) {
+  opacity: 1;
+  transform: none;
+}
+
+.section.leaving:has(.stays canvas) .forklifts > :not(.forklift-place) {
+  opacity: 0;
+  transition: opacity 0.25s ease-in;
+}
+
+.section:has(.moved),
+.section:has(.moved) .forklift-place {
+  animation: none;
+}
+
+.section:has(.moved) .forklifts > :not(.forklift-place) {
+  animation: section-in 0.35s ease-out;
 }
 
 /* one forklift on a line: its name, and 3 things about it */

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import ForkliftForm from '../forkliftForm/forkliftForm'
+import { ForkliftPlace } from '../forkliftsList/forkliftsList'
 import IconCom from '../iconCom/iconCom'
 import LoadingCom from '../loadingCom/loadingCom'
 import StatCard from '../statCard/statCard'
@@ -114,6 +115,10 @@ function ForkliftCom() {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    window.scrollTo(0, 0) // on a phone we come from far down in the list
+  }, [])
+
+  useEffect(() => {
     let old = false // the period changed before the answer came
     fetch(`/api/get_forklifts.php?id=${id}&${days(period)}`)
       .then((response) => response.json())
@@ -167,7 +172,7 @@ function ForkliftCom() {
 
   return (
     <div className="forklifts">
-      <div className="forklift-place"><IconCom name="forklift" /></div>
+      <ForkliftPlace fuel={forklift?.fuel} />
 
       <div className="page">
         <Link className="button" to={isGas ? '/forklifts/gas' : '/forklifts'}><IconCom name="arrow" /> Back to Forklifts</Link>

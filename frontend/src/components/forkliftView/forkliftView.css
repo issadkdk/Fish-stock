@@ -1,0 +1,17 @@
+/* The machine in 3D. The white studio around it is .forklift-place in forkliftsList.css */
+.forklift-view {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y pinch-zoom; /* on a phone, up and down still scrolls the page */
+  cursor: grab;
+}
+
+.forklift-view:active {
+  cursor: grabbing;
+}
+
+.forklift-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
