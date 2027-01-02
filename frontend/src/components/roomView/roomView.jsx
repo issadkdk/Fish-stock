@@ -12,7 +12,8 @@ import './roomView.css'
 // Everything is in meters. In 3D x goes right, y goes up, and z goes to the door. 0, 0, 0 is the middle of the floor.
 
 const PALLET = [1.2, 1.0] // a pallet from above
-const GAP = 0.07 // between two pallets, for the cold air
+const GAP = 0.07 // between two pallets, for the cold air, when we count how many fit
+const LINE = 0.08 // the black line between two sections
 const TALL = 1.45 // a pallet with its cartons
 const TON = 1 // a full pallet carries about 1 ton
 const DOOR = 2.4
@@ -93,7 +94,7 @@ const paintFan = () => paint(256, 256, (pen) => {
   pen.fill()
 })
 
-// The floor, seen from above: concrete, a white line around each section with its name, and the arrow of the door
+// The floor, seen from above: concrete, a thin black line around each section with its name, and the arrow of the door
 function paintFloor(room, sections) {
   const M = Math.min(70, 2048 / Math.max(room.width, room.length)) // pixels for each meter
   return paint(room.width * M, room.length * M, (pen, wide, high) => {
@@ -111,9 +112,9 @@ function paintFloor(room, sections) {
       const top = room.length - y - length
       pen.fillStyle = 'rgba(255, 255, 255, 0.28)'
       pen.fillRect(x, top, width, length)
-      pen.strokeStyle = 'white'
-      pen.lineWidth = 0.1
-      pen.strokeRect(x + 0.05, top + 0.05, width - 0.1, length - 0.1)
+      pen.strokeStyle = '#14171c'
+      pen.lineWidth = 0.06
+      pen.strokeRect(x, top, width, length)
       pen.fillStyle = '#2b6cd4'
       pen.font = `600 ${Math.min(length * 0.6, (width * 1.2) / Math.max(1.4, code.length))}px Barlow, sans-serif`
       pen.fillText(code, x + width / 2, top + length / 2)
@@ -250,50 +251,115 @@ function makePallet() {
   return mergeGeometries(parts)
 }
 
-// How the pallets stand in a section: we try the pallet in both directions and take the one that fits more
+// How many pallets fit in a section: we try the pallet in both directions and take the one that fits more
 function layOut(section, height) {
-  const ways = [PALLET, [PALLET[1], PALLET[0]]].map(([wide, long], turned) => {
-    const across = Math.max(1, Math.floor((section.width - 0.1 + GAP) / (wide + GAP)))
-    const along = Math.max(1, Math.floor((section.length - 0.1 + GAP) / (long + GAP)))
-    return { across, along, wide: wide + GAP, long: long + GAP, turned, stacks: across * along }
-  })
-  const way = ways[1].stacks > ways[0].stacks ? ways[1] : ways[0]
+  const stacks = Math.max(...[PALLET, [PALLET[1], PALLET[0]]].map(([wide, long]) =>
+    Math.max(1, Math.floor((section.width - 0.1 + GAP) / (wide + GAP))) * Math.max(1, Math.floor((section.length - 0.1 + GAP) / (long + GAP)))))
   const levels = Math.max(1, Math.min(4, Math.floor((height - 0.5) / TALL))) // 0.5 m stays free under the ceiling
-  return { ...way, levels, fits: way.stacks * levels }
+  return { levels, fits: stacks * levels }
 }
 
-// Where each pallet stands. A lot gets about 1 pallet for each ton, and it starts a new stack,
-// so no lot hides under another one. If they don't all fit, we show fewer of each
+// The places of the stacks on the floor of a section. They fill it from side to side, so the goods touch the wall
+// and the next section. For that, each pallet is drawn a little bigger or smaller
+function floorOf(section) {
+  const ways = [PALLET, [PALLET[1], PALLET[0]]].map(([wide, long], turned) => {
+    const across = Math.max(1, Math.round(section.width / wide))
+    const along = Math.max(1, Math.round(section.length / long))
+    const [cellX, cellY] = [section.width / across, section.length / along]
+    return { across, along, cellX, cellY, turned, stacks: across * along, change: Math.abs(Math.log(cellX / wide)) + Math.abs(Math.log(cellY / long)) }
+  })
+  return ways[1].change < ways[0].change ? ways[1] : ways[0]
+}
+
+// How many stacks each lot gets. The goods cover the floor first, then they go up, so a section has no empty strip.
+// A lot is about 1 pallet for each ton, and it starts a new stack, so no lot hides under another one
+function shareFloor(section, height) {
+  const { stacks } = floorOf(section)
+  const { levels } = layOut(section, height)
+  const lots = (section.lots ?? []).slice(0, stacks) // the list under the room shows them all
+  let part = 1 // if they don't all fit, we show fewer of each
+  const countOf = (lot) => Math.max(1, Math.ceil(tonsOf(lot) * part / TON))
+  while (part > 0.02 && lots.reduce((sum, lot) => sum + Math.ceil(countOf(lot) / levels), 0) > stacks) part *= 0.9
+
+  const shares = lots.map((lot) => ({ lot, count: countOf(lot), stacks: Math.ceil(countOf(lot) / levels) }))
+  let free = stacks - shares.reduce((sum, share) => sum + share.stacks, 0)
+  while (free > 0) { // the next free place goes to the lot with the highest stacks
+    const highest = shares.filter((share) => share.stacks < share.count).sort((a, b) => b.count / b.stacks - a.count / a.stacks)[0]
+    if (!highest) break
+    highest.stacks += 1
+    free -= 1
+  }
+  return shares
+}
+
+// The height of the goods of a section, in meters
+const tallOf = (section, height) => Math.max(0, ...shareFloor(section, height).map(({ count, stacks }) => Math.ceil(count / stacks))) * TALL
+
+// What is next to each side of a section? 2 = a section with goods, 1 = the wall, 0 = nothing
+function sidesOf(section, sections, room) {
+  const same = (a, b) => Math.abs(a - b) < 0.01
+  const [left, right, front, back] = [section.x, section.x + section.width, section.y, section.y + section.length]
+  const goods = sections.filter((item) => item !== section && item.cartons > 0)
+  const besideX = goods.filter((item) => item.y < back - 0.01 && item.y + item.length > front + 0.01)
+  const besideY = goods.filter((item) => item.x < right - 0.01 && item.x + item.width > left + 0.01)
+  const score = (hasGoods, isWall) => (hasGoods ? 2 : isWall ? 1 : 0)
+  return {
+    left: score(besideX.some((item) => same(item.x + item.width, left)), same(left, 0)),
+    right: score(besideX.some((item) => same(item.x, right)), same(right, room.width)),
+    front: score(besideY.some((item) => same(item.y + item.length, front)), same(front, 0)),
+    back: score(besideY.some((item) => same(item.y, back)), same(back, room.length)),
+  }
+}
+
+// Where each pallet stands
 function placePallets(room, sections) {
   const pallets = []
   sections.forEach((section, index) => {
-    const { across, along, wide, long, turned, levels, stacks } = layOut(section, room.height)
-    const lots = (section.lots ?? []).slice(0, stacks) // the list under the room shows them all
-    let part = 1
-    const countOf = (lot) => Math.max(1, Math.ceil(tonsOf(lot) * part / TON))
-    while (part > 0.02 && lots.reduce((sum, lot) => sum + Math.ceil(countOf(lot) / levels), 0) > stacks) part *= 0.9
-
+    const { across, along, cellX, cellY, turned, stacks } = floorOf(section)
+    const sides = sidesOf(section, sections, room)
     let stack = 0
-    for (const lot of lots) {
-      const count = countOf(lot)
+    for (const { lot, count, stacks: own } of shareFloor(section, room.height)) {
       for (let i = 0; i < count; i++) {
-        const spot = stack + Math.floor(i / levels)
-        if (spot >= stacks) break
-        // from the end of the section to its front, in the middle of it
-        const x = section.x + section.width / 2 + ((spot % across) - (across - 1) / 2) * wide - room.width / 2
-        const y = section.y + section.length / 2 + ((along - 1) / 2 - Math.floor(spot / across)) * long
-        const z = room.length / 2 - y
-        const from = (i % levels) * TALL
-        const [halfX, halfZ] = [(wide - GAP) / 2, (long - GAP) / 2]
+        const spot = stack + (i % own) // one on each stack, then the next level
+        if (spot >= stacks) continue
+        // we start from the side that touches something, so a few pallets are not in the middle of nothing
+        const column = sides.right > sides.left ? across - 1 - (spot % across) : spot % across
+        const row = sides.front > sides.back ? Math.floor(spot / across) : along - 1 - Math.floor(spot / across)
+        const x = section.x + (column + 0.5) * cellX - room.width / 2
+        const z = room.length / 2 - section.y - (row + 0.5) * cellY
+        const from = Math.floor(i / own) * TALL
         pallets.push({
-          index, lot, x, y: from, z, turned,
-          area: new THREE.Box3(new THREE.Vector3(x - halfX, from, z - halfZ), new THREE.Vector3(x + halfX, from + TALL, z + halfZ)),
+          index, lot, x, y: from, z, turned, cellX, cellY,
+          area: new THREE.Box3(new THREE.Vector3(x - cellX / 2, from, z - cellY / 2), new THREE.Vector3(x + cellX / 2, from + TALL, z + cellY / 2)),
         })
       }
-      stack += Math.ceil(count / levels)
+      stack += own
     }
   })
   return pallets
+}
+
+// The thin black line between the goods of two sections: [x, z, wide, long, high] of each piece.
+// It is as high as the lower goods there, so it never covers the cartons
+function placeLines(pallets) {
+  const stacks = new Map() // the highest pallet of each stack
+  for (const pallet of pallets) {
+    const key = `${pallet.index} ${pallet.x} ${pallet.z}`
+    if (!(stacks.get(key)?.y > pallet.y)) stacks.set(key, pallet)
+  }
+  const all = [...stacks.values()]
+  const lines = []
+  for (const a of all) {
+    for (const b of all) {
+      if (a.index === b.index) continue
+      const high = Math.min(a.area.max.y, b.area.max.y) + 0.02
+      const [fromX, toX] = [Math.max(a.area.min.x, b.area.min.x), Math.min(a.area.max.x, b.area.max.x)]
+      const [fromZ, toZ] = [Math.max(a.area.min.z, b.area.min.z), Math.min(a.area.max.z, b.area.max.z)]
+      if (Math.abs(a.area.max.x - b.area.min.x) < 0.01 && toZ - fromZ > 0.01) lines.push([a.area.max.x, (fromZ + toZ) / 2, LINE, toZ - fromZ, high])
+      if (Math.abs(a.area.max.z - b.area.min.z) < 0.01 && toX - fromX > 0.01) lines.push([(fromX + toX) / 2, a.area.max.z, toX - fromX, LINE, high])
+    }
+  }
+  return lines
 }
 
 // ---------- 4. The scene ----------
@@ -332,6 +398,8 @@ function startScene(canvas, onMove) {
     map: paintCarton('#' + colors[name].toString(16).padStart(6, '0')), vertexColors: true, roughness: 0.7,
   })]))
   const plasticBlue = new THREE.MeshStandardMaterial({ color: 0x1f55b0, roughness: 0.55 })
+  const lineShape = new THREE.BoxGeometry(1, 1, 1)
+  const lineBlack = new THREE.MeshBasicMaterial({ color: colors.black })
   const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: colors.blue, transparent: true, opacity: 0.55 }))
   mark.rotation.x = -Math.PI / 2
   world.add(mark)
@@ -568,8 +636,9 @@ function startScene(canvas, onMove) {
       const place = new THREE.Object3D()
       const add = (shape, material, list) => {
         const group = new THREE.InstancedMesh(shape, material, list.length)
-        list.forEach(({ x, y, z, turned }, i) => {
+        list.forEach(({ x, y, z, turned, cellX, cellY }, i) => {
           place.position.set(x, y, z)
+          place.scale.set((turned ? cellY : cellX) / PALLET[0], 1, (turned ? cellX : cellY) / PALLET[1])
           place.rotation.y = (turned ? Math.PI / 2 : 0) + (i % 2) * Math.PI // each second one is turned, so they are not all the same
           place.updateMatrix()
           group.setMatrixAt(i, place.matrix)
@@ -587,6 +656,20 @@ function startScene(canvas, onMove) {
         if (list.length > 0) add(loadShape, shapes[ink], list).pallets = list
       }
       if (pallets.length > 0) add(palletShape, plasticBlue, pallets)
+
+      const lines = placeLines(pallets)
+      if (lines.length > 0) {
+        const group = new THREE.InstancedMesh(lineShape, lineBlack, lines.length)
+        place.rotation.y = 0
+        lines.forEach(([x, z, wide, long, high], i) => {
+          place.position.set(x, high / 2, z)
+          place.scale.set(wide, high, long)
+          place.updateMatrix()
+          group.setMatrixAt(i, place.matrix)
+        })
+        world.add(group)
+        loads.push(group)
+      }
 
       renderer.shadowMap.needsUpdate = true
       showChosen()
@@ -840,7 +923,7 @@ function RoomView({ room, sections, chosen, mark, lit, onChoose }) {
       )}
       {sections.map((item, index) => (
         <button key={item.id ?? 'new ' + index} type="button" ref={(name) => { names.current[index + 1] = name }}
-          data-at={[item.x + item.width / 2 - width / 2, item.cartons > 0 ? layOut(item, height).levels * TALL + 0.3 : 0.1, length / 2 - item.y - item.length / 2]}
+          data-at={[item.x + item.width / 2 - width / 2, item.cartons > 0 ? tallOf(item, height) + 0.3 : 0.1, length / 2 - item.y - item.length / 2]}
           className={'room3d-name' + (item.cartons > 0 ? ' full' : '') + (index === chosen && lit ? ' lit' : '')}
           aria-pressed={index === chosen} onClick={() => choose(index)}>
           {item.code}
